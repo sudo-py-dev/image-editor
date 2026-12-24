@@ -5,6 +5,7 @@ import android.content.Context
 import android.content.Intent
 import android.net.Uri
 import androidx.core.content.edit
+import io.github.sudopydev.imageeditor.collage.CollageDraft
 import io.github.sudopydev.imageeditor.crash.CrashActivity
 import io.github.sudopydev.imageeditor.crash.CrashLog
 import io.github.sudopydev.imageeditor.files.EditStore
@@ -23,6 +24,7 @@ const val REPOSITORY = "https://github.com/sudo-py-dev/image-editor"
 class ImageEditorApp : Application() {
     val settings by lazy { SettingsStore(preferences(this)) }
     val store by lazy { EditStore(File(filesDir, "edits").apply { mkdirs() }) }
+    val collageDraft by lazy { CollageDraft(File(filesDir, "collage")) }
     val crashLog by lazy { crashLogOf(this) }
     val personFinder by lazy { PersonFinder { assets.open("person.bin") } }
 

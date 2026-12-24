@@ -23,6 +23,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
+import io.github.sudopydev.imageeditor.collage.CollageDraft
 import io.github.sudopydev.imageeditor.collage.CollageEvents
 import io.github.sudopydev.imageeditor.collage.CollageScreen
 import io.github.sudopydev.imageeditor.collage.CollageViewModel
@@ -49,6 +50,7 @@ private const val EDIT = "edit:"
 @Composable
 fun AppScreens(app: ImageEditorApp, settings: Settings, shared: List<Uri>, onSharedOpened: () -> Unit) {
     var screen by rememberSaveable { mutableStateOf(HOME) } // why: Compose state
+    var collageLeft by rememberSaveable { mutableStateOf(false) } // why: Compose state, the offer to undo is not over yet
     val home = viewModel<HomeViewModel>(factory = viewModelFactory { initializer { HomeViewModel(app.store, app.crashLog, app::read) } })
     val state by home.state.collectAsStateWithLifecycle()
 
@@ -64,10 +66,14 @@ fun AppScreens(app: ImageEditorApp, settings: Settings, shared: List<Uri>, onSha
         }
     }
     LaunchedEffect(screen) { if (screen == HOME) home.watch() }
-    BackHandler(screen != HOME) { screen = if (screen == ABOUT) SETTINGS else HOME }
+    val back = {
+        collageLeft = collageLeft || screen == COLLAGE
+        screen = if (screen == ABOUT) SETTINGS else HOME
+    }
+    BackHandler(screen != HOME, back)
 
     when {
-        screen == COLLAGE -> CollageRoute(app, shared, onSharedOpened, onMade = { screen = EDIT + it }, onBack = { screen = HOME })
+        screen == COLLAGE -> CollageRoute(app, shared, onSharedOpened, onMade = { screen = EDIT + it }, onBack = back)
 
         screen == SETTINGS -> SettingsRoute(app, settings, onAbout = { screen = ABOUT }, onBack = { screen = HOME })
 
@@ -82,14 +88,37 @@ fun AppScreens(app: ImageEditorApp, settings: Settings, shared: List<Uri>, onSha
             EditorRoute(app, id, settings, state.recent?.find { it.id == id }?.picture) { screen = HOME }
         }
 
-        else -> HomeRoute(home, onSettings = { screen = SETTINGS }, onCollage = { screen = COLLAGE }, onEdit = { screen = EDIT + it })
+        else -> {
+            val snackbar = remember { SnackbarHostState() }
+            val undo = { screen = COLLAGE }
+            if (collageLeft) CollageLeft(app.collageDraft, snackbar, undo) { collageLeft = false }
+            HomeRoute(home, snackbar, onSettings = { screen = SETTINGS }, onCollage = { screen = COLLAGE }, onEdit = { screen = EDIT + it })
+        }
     }
 }
 
 @Composable
-private fun HomeRoute(home: HomeViewModel, onSettings: () -> Unit, onCollage: () -> Unit, onEdit: (String) -> Unit) {
+private fun CollageLeft(draft: CollageDraft, snackbar: SnackbarHostState, onUndo: () -> Unit, onOver: () -> Unit) {
+    val closed = stringResource(R.string.collage_closed)
+    val undo = stringResource(R.string.undo)
+    LaunchedEffect(draft) {
+        if (draft.exists()) {
+            val answer = snackbar.showSnackbar(closed, undo, duration = SnackbarDuration.Long)
+            if (answer == SnackbarResult.ActionPerformed) onUndo() else draft.clear()
+        }
+        onOver()
+    }
+}
+
+@Composable
+private fun HomeRoute(
+    home: HomeViewModel,
+    snackbar: SnackbarHostState,
+    onSettings: () -> Unit,
+    onCollage: () -> Unit,
+    onEdit: (String) -> Unit
+) {
     val state by home.state.collectAsStateWithLifecycle()
-    val snackbar = remember { SnackbarHostState() }
     val pick = rememberPhotoPicker { home.open(it) }
     val camera = rememberCamera(onPhoto = home::open, onNoCamera = { home.tell(R.string.no_camera) })
     val deleted = stringResource(R.string.edit_deleted)
@@ -126,7 +155,9 @@ private fun SettingsRoute(app: ImageEditorApp, settings: Settings, onAbout: () -
 private fun CollageRoute(app: ImageEditorApp, shared: List<Uri>, onSharedOpened: () -> Unit, onMade: (String) -> Unit, onBack: () -> Unit) =
     OwnModels {
         val model = viewModel<CollageViewModel>(
-            factory = viewModelFactory { initializer { CollageViewModel(app.store, app.crashLog, app.cacheDir, app::read) } }
+            factory = viewModelFactory {
+                initializer { CollageViewModel(app.store, app.crashLog, app.collageDraft, app.cacheDir, app::read) }
+            }
         )
         val state by model.state.collectAsStateWithLifecycle()
         val snackbar = remember { SnackbarHostState() }

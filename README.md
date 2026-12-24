@@ -65,13 +65,13 @@ Every step can be undone, and the original photo never changes.
 4. Hold the button with two halves to see the original.
 5. Press **Save**, and choose to save a copy or to share it. Copies are in Pictures, Image Editor.
 
-Close the app whenever you want. The last 10 edits wait on the first screen.
+Close the app whenever you want. The last 10 edits wait on the first screen, and an unfinished collage waits in **Collage**.
 
 ## Privacy
 
 - The app has no internet permission, so your photos cannot leave the phone unless you share them.
 - It asks for no permissions. You choose each photo in Android's own photo picker.
-- An edit keeps a private copy of its photo inside the app, until you delete the edit or 10 newer ones take its place. Removing the app deletes them all.
+- An edit keeps a private copy of its photo inside the app, until you delete the edit or 10 newer ones take its place. An unfinished collage keeps copies too, until you finish or leave it. Removing the app deletes them all.
 - The place where a photo was taken is removed from saved copies. You can change this in Settings.
 - No ads, no accounts, no tracking. A crash report has no photos or names, and it is sent only if you press send on GitHub.
 

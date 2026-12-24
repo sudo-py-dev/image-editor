@@ -124,4 +124,25 @@ class AppTest {
             waitFor(hasText(app.getString(R.string.open_photo)))
         }
     }
+
+    private fun shareMany(vararg names: String): Intent {
+        names.forEach(::share)
+        val links = names.map { "content://photos/$it".toUri() }
+        return Intent(app, MainActivity::class.java).setAction(Intent.ACTION_SEND_MULTIPLE).setType("image/*")
+            .putParcelableArrayListExtra(Intent.EXTRA_STREAM, ArrayList(links))
+    }
+
+    @Test
+    fun `several shared photos make a collage that rotation and Back do not lose`() {
+        val ready = hasText(app.getString(R.string.next)) and isEnabled()
+        ActivityScenario.launch<MainActivity>(shareMany("cat.jpg", "coffee.jpg")).use { screen ->
+            waitFor(ready)
+            screen.recreate()
+            waitFor(ready)
+            screen.onActivity { it.onBackPressedDispatcher.onBackPressed() }
+            waitFor(hasText(app.getString(R.string.collage_closed)))
+            press(R.string.undo)
+            waitFor(ready)
+        }
+    }
 }

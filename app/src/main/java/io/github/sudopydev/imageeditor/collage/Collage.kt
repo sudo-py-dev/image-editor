@@ -11,8 +11,8 @@ import androidx.core.graphics.withClip
 const val FEWEST_PHOTOS = 2
 const val MOST_PHOTOS = 9
 
-/** A photo and which part of it is seen: 0.5 is the middle. */
-data class CollagePhoto(val picture: Bitmap, val focusX: Float = 0.5f, val focusY: Float = 0.5f)
+/** A photo, its name in the [CollageDraft], and which part of it is seen: 0.5 is the middle. */
+data class CollagePhoto(val picture: Bitmap, val file: String = "", val focusX: Float = 0.5f, val focusY: Float = 0.5f)
 
 enum class CollageShape(val across: Int, val down: Int) {
     SQUARE(

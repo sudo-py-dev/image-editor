@@ -187,6 +187,7 @@
     <string name="choose_photos">בחירת תמונות</string>
     <string name="add_photos">הוספת תמונות</string>
     <string name="remove_photo">הסרת תמונה</string>
+    <string name="collage_closed">הקולאז׳ נסגר</string>
     <string name="collage_help">גוררים תמונה כדי להזיז אותה. נוגעים בשתי תמונות כדי להחליף ביניהן.</string>
     <string name="collage_swap">נוגעים בתמונה אחרת להחלפה, או מסירים את זו.</string>
     <string name="layout_number">פריסה %1$d</string>

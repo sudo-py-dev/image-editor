@@ -18,6 +18,7 @@ import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -60,9 +61,19 @@ class CollageTest {
         runTest(thread) {
             val store = EditStore(folder.newFolder(), io = thread)
             val names = mapOf("a" to "cat.jpg", "b" to "robolectric.properties", "c" to "coffee.jpg")
-            val model = CollageViewModel(store, CrashLog(File(folder.root, "log")), folder.newFolder(), { uri ->
-                names[uri.host]?.let(::resource)
-            }, thread)
+            val model =
+                CollageViewModel(
+                    store,
+                    CrashLog(
+                        File(folder.root, "log")
+                    ),
+                    CollageDraft(folder.newFolder(), thread),
+                    folder.newFolder(),
+                    { uri ->
+                        names[uri.host]?.let(::resource)
+                    },
+                    thread
+                )
             model.add(listOf("a", "b", "c", "gone").map { Uri.parse("content://$it/1") })
             advanceUntilIdle()
             assertEquals(2, model.state.value.collage.photos.size)
@@ -73,5 +84,35 @@ class CollageTest {
             val made = readPhoto(store.original(requireNotNull(model.state.value.made)), 10_000_000)
             assertEquals(9f / 16, made.width.toFloat() / made.height, 0.01f)
         }
+    }
+
+    @OptIn(ExperimentalCoroutinesApi::class)
+    @Test
+    fun `an unfinished collage is still there after the app was closed, and a finished one is not`() = runTest(thread) {
+        val draft = CollageDraft(folder.newFolder(), thread)
+        val store = EditStore(folder.newFolder(), io = thread)
+        val cache = folder.newFolder()
+        fun open() = CollageViewModel(store, CrashLog(File(folder.root, "log")), draft, cache, { resource("cat.jpg") }, thread)
+        val first = open()
+        first.add(List(3) { Uri.parse("content://photos/$it") })
+        advanceUntilIdle()
+        first.change { it.copy(gap = 70, photos = it.photos.map { photo -> photo.copy(focusX = 0.2f) }) }
+        advanceUntilIdle()
+
+        val again = open()
+        advanceUntilIdle()
+        assertEquals(3, again.state.value.collage.photos.size)
+        assertEquals(70, again.state.value.collage.gap)
+        assertEquals(0.2f, again.state.value.collage.photos.first().focusX)
+        again.make()
+        advanceUntilIdle()
+        assertFalse(draft.exists())
+    }
+
+    @OptIn(ExperimentalCoroutinesApi::class)
+    @Test
+    fun `a broken draft opens as an empty collage`() = runTest(thread) {
+        val place = folder.newFolder().also { File(it, "collage.json").writeText("{broken") }
+        assertEquals(Collage(), CollageDraft(place, thread).load())
     }
 }

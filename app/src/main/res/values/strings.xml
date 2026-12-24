@@ -187,6 +187,7 @@
     <string name="choose_photos">Choose photos</string>
     <string name="add_photos">Add photos</string>
     <string name="remove_photo">Remove photo</string>
+    <string name="collage_closed">Collage closed</string>
     <string name="collage_help">Drag a photo to move it. Touch two photos to swap them.</string>
     <string name="collage_swap">Touch another photo to swap, or remove this one.</string>
     <string name="layout_number">Layout %1$d</string>
