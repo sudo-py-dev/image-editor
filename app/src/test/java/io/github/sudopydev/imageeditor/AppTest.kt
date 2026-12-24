@@ -14,6 +14,7 @@ import androidx.compose.ui.test.performScrollTo
 import androidx.core.net.toUri
 import androidx.test.core.app.ActivityScenario
 import androidx.test.core.app.ApplicationProvider
+import androidx.test.platform.app.InstrumentationRegistry
 import java.time.Duration
 import org.junit.Rule
 import org.junit.Test
@@ -142,6 +143,16 @@ class AppTest {
             screen.onActivity { it.onBackPressedDispatcher.onBackPressed() }
             waitFor(hasText(app.getString(R.string.collage_closed)))
             press(R.string.undo)
+            waitFor(ready)
+        }
+    }
+
+    @Test
+    fun `a photo shared while the app is open is opened`() {
+        val photo = share("cat.jpg")
+        ActivityScenario.launch(MainActivity::class.java).use { screen ->
+            waitFor(hasText(app.getString(R.string.open_photo)))
+            screen.onActivity { InstrumentationRegistry.getInstrumentation().callActivityOnNewIntent(it, photo) }
             waitFor(ready)
         }
     }

@@ -1,8 +1,11 @@
 package io.github.sudopydev.imageeditor.files
 
+import android.graphics.Bitmap
+import androidx.core.graphics.createBitmap
 import io.github.sudopydev.imageeditor.edit.Edit
 import io.github.sudopydev.imageeditor.edit.TextLayer
 import io.github.sudopydev.imageeditor.edit.Tone
+import io.github.sudopydev.imageeditor.editor.Exporter
 import io.github.sudopydev.imageeditor.grey
 import io.github.sudopydev.imageeditor.photo
 import io.github.sudopydev.imageeditor.picture
@@ -80,6 +83,16 @@ class EditStoreTest {
     fun `a big photo is read smaller`() {
         val photo = readPhoto(folder.newFile().photo(picture(1000, 500) { _, _ -> grey(9) }), 50_000)
         assertTrue("${photo.width} x ${photo.height}", photo.width * photo.height <= 51_000 && photo.width in 300..320)
+    }
+
+    @Test
+    fun `a huge photo is read as big as the phone can hold`() {
+        val file = folder.newFile()
+        val huge = createBitmap(9000, 7000, Bitmap.Config.RGB_565)
+        file.outputStream().use { huge.compress(Bitmap.CompressFormat.JPEG, 50, it) }
+        huge.recycle()
+        val photo = readPhoto(file, Exporter.MOST_PIXELS)
+        assertTrue("${photo.width} x ${photo.height}", photo.width.toLong() * photo.height in 45_000_000L..Exporter.MOST_PIXELS)
     }
 
     @Test
