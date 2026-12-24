@@ -58,10 +58,12 @@ fun AppScreens(app: ImageEditorApp, settings: Settings, shared: List<Uri>, onSha
         if (shared.size <= 1) onSharedOpened()
     }
     LaunchedEffect(state.ready) {
-        state.ready?.let { screen = EDIT + it }
-        home.opened()
+        state.ready?.let {
+            screen = EDIT + it
+            home.opened(it)
+        }
     }
-    LaunchedEffect(screen) { if (screen == HOME) home.refresh() }
+    LaunchedEffect(screen) { if (screen == HOME) home.watch() }
     BackHandler(screen != HOME) { screen = if (screen == ABOUT) SETTINGS else HOME }
 
     when {

@@ -9,6 +9,9 @@ import java.io.InputStream
 import java.time.Clock
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.SerializationException
 import kotlinx.serialization.json.Json
@@ -28,6 +31,10 @@ class EditStore(
     private val io: CoroutineDispatcher = Dispatchers.IO
 ) {
     private val json = Json { ignoreUnknownKeys = true }
+    private val _changes = MutableStateFlow(0)
+
+    /** Another number after each save, delete and undo, so a list on the screen knows it is old. */
+    val changes = _changes.asStateFlow()
 
     fun original(id: String) = File(home(id), "original")
 
@@ -57,6 +64,7 @@ class EditStore(
         if (!home(id).isDirectory) return@withContext
         write(File(home(id), STEPS), json.encodeToString(edit).toByteArray())
         if (thumbnail != null) File(home(id), THUMBNAIL).outputStream().use { thumbnail.compress(Bitmap.CompressFormat.PNG, 100, it) }
+        _changes.update { it + 1 }
     }
 
     /** A photo that was opened and never changed has no steps yet. */
@@ -73,9 +81,15 @@ class EditStore(
     suspend fun list(): List<SavedEdit> = withContext(io) { all() }
 
     /** Hidden at once, and really deleted by [emptyTrash], so Undo can bring it back. */
-    suspend fun delete(id: String) = withContext(io) { home(id).renameTo(File(folder, TRASH + id)) }
+    suspend fun delete(id: String) = withContext(io) {
+        home(id).renameTo(File(folder, TRASH + id))
+        _changes.update { it + 1 }
+    }
 
-    suspend fun restore(id: String) = withContext(io) { File(folder, TRASH + id).renameTo(home(id)) }
+    suspend fun restore(id: String) = withContext(io) {
+        File(folder, TRASH + id).renameTo(home(id))
+        _changes.update { it + 1 }
+    }
 
     suspend fun emptyTrash() = withContext(io) {
         folder.listFiles().orEmpty().filter { it.name.startsWith(TRASH) }.forEach { it.deleteRecursively() }

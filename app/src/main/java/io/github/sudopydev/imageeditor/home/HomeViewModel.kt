@@ -43,14 +43,16 @@ class HomeViewModel(
 
     init {
         work("clean up") { store.emptyTrash() }
-        refresh()
     }
 
-    fun refresh() = work("list edits") {
-        val recent = withContext(io) {
-            store.list().map { RecentEdit(it.id, if (it.thumbnail.exists()) BitmapFactory.decodeFile(it.thumbnail.path) else null) }
+    /** While the first screen is open. The last save of an edit can end after its screen is closed. */
+    suspend fun watch(): Nothing = store.changes.collect {
+        safely("list edits") {
+            val recent = withContext(io) {
+                store.list().map { RecentEdit(it.id, if (it.thumbnail.exists()) BitmapFactory.decodeFile(it.thumbnail.path) else null) }
+            }
+            _state.update { it.copy(recent = recent) }
         }
-        _state.update { it.copy(recent = recent) }
     }
 
     fun open(photo: Uri) {
@@ -62,7 +64,8 @@ class HomeViewModel(
         }.invokeOnCompletion { _state.update { it.copy(busy = false) } }
     }
 
-    fun opened() = _state.update { it.copy(ready = null) }
+    /** Only for the edit that was opened, so one that became ready in the meantime is not lost. */
+    fun opened(id: String) = _state.update { if (it.ready == id) it.copy(ready = null) else it }
 
     fun delete(id: String) = work("delete edit") {
         store.delete(id)
@@ -72,7 +75,6 @@ class HomeViewModel(
     fun undoDelete(id: String) = work("undo delete") {
         store.restore(id)
         _state.update { it.copy(deleted = null) }
-        refresh()
     }
 
     fun deleteForGood() = work("empty trash") {
@@ -84,16 +86,16 @@ class HomeViewModel(
 
     fun tell(message: Int) = _state.update { it.copy(message = message) }
 
-    private fun work(name: String, block: suspend () -> Unit) = viewModelScope.launch {
-        crashLog.guard(name, { error ->
-            tell(
-                when (error) {
-                    is NotAPhoto -> R.string.not_a_photo
-                    is IOException, is SecurityException -> R.string.cannot_open
-                    is OutOfMemoryError -> R.string.too_big
-                    else -> R.string.something_wrong
-                }
-            )
-        }, block)
-    }
+    private fun work(name: String, block: suspend () -> Unit) = viewModelScope.launch { safely(name, block) }
+
+    private suspend fun safely(name: String, block: suspend () -> Unit) = crashLog.guard(name, { error ->
+        tell(
+            when (error) {
+                is NotAPhoto -> R.string.not_a_photo
+                is IOException, is SecurityException -> R.string.cannot_open
+                is OutOfMemoryError -> R.string.too_big
+                else -> R.string.something_wrong
+            }
+        )
+    }, block)
 }

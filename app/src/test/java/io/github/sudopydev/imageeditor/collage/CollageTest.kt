@@ -5,6 +5,7 @@ import android.graphics.Color
 import android.net.Uri
 import androidx.core.graphics.createBitmap
 import androidx.core.graphics.get
+import io.github.sudopydev.imageeditor.MainThread
 import io.github.sudopydev.imageeditor.R
 import io.github.sudopydev.imageeditor.crash.CrashLog
 import io.github.sudopydev.imageeditor.files.EditStore
@@ -16,7 +17,6 @@ import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.runTest
-import kotlinx.coroutines.test.setMain
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -28,6 +28,9 @@ import org.robolectric.RobolectricTestRunner
 @RunWith(RobolectricTestRunner::class)
 class CollageTest {
     @get:Rule val folder = TemporaryFolder()
+    private val thread = StandardTestDispatcher()
+
+    @get:Rule val main = MainThread(thread)
 
     @Test
     fun `every layout has a place for each photo and leaves no hole`() {
@@ -54,8 +57,6 @@ class CollageTest {
     @OptIn(ExperimentalCoroutinesApi::class)
     @Test
     fun `broken photos are left out, and the finished collage is a new edit`() {
-        val thread = StandardTestDispatcher()
-        kotlinx.coroutines.Dispatchers.setMain(thread)
         runTest(thread) {
             val store = EditStore(folder.newFolder(), io = thread)
             val names = mapOf("a" to "cat.jpg", "b" to "robolectric.properties", "c" to "coffee.jpg")
