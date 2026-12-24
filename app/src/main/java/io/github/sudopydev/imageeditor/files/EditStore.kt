@@ -1,8 +1,10 @@
 package io.github.sudopydev.imageeditor.files
 
 import android.graphics.Bitmap
+import android.graphics.BitmapFactory
 import android.util.AtomicFile
 import io.github.sudopydev.imageeditor.edit.Edit
+import java.io.ByteArrayOutputStream
 import java.io.File
 import java.io.IOException
 import java.io.InputStream
@@ -18,8 +20,8 @@ import kotlinx.serialization.json.Json
 
 class NotAPhoto : IOException("Not a picture")
 
-/** One photo the person works on. [changed] is the time of the last step. */
-data class SavedEdit(val id: String, val thumbnail: File, val changed: Long)
+/** One photo the person works on. [changed] is the time of the last step, and [drawn] the time of its small picture. */
+data class SavedEdit(val id: String, val changed: Long, val drawn: Long)
 
 /**
  * Keeps the last edits in the app's own folder: the untouched photo, the steps, and a small picture.
@@ -63,7 +65,10 @@ class EditStore(
     suspend fun save(id: String, edit: Edit, thumbnail: Bitmap?) = withContext(io) {
         if (!home(id).isDirectory) return@withContext
         write(File(home(id), STEPS), json.encodeToString(edit).toByteArray())
-        if (thumbnail != null) File(home(id), THUMBNAIL).outputStream().use { thumbnail.compress(Bitmap.CompressFormat.PNG, 100, it) }
+        if (thumbnail != null) {
+            val bytes = ByteArrayOutputStream().also { thumbnail.compress(compression(FileType.WEBP), THUMBNAIL_QUALITY, it) }
+            write(File(home(id), THUMBNAIL), bytes.toByteArray())
+        }
         _changes.update { it + 1 }
     }
 
@@ -79,6 +84,15 @@ class EditStore(
     }
 
     suspend fun list(): List<SavedEdit> = withContext(io) { all() }
+
+    /** The small picture. Before the first one is made, the edit still looks like its photo. */
+    suspend fun thumbnail(id: String): Bitmap? = withContext(io) {
+        BitmapFactory.decodeFile(File(home(id), THUMBNAIL).path) ?: try {
+            readPhoto(original(id), THUMBNAIL_PIXELS)
+        } catch (_: IOException) {
+            null
+        }
+    }
 
     /** Hidden at once, and really deleted by [emptyTrash], so Undo can bring it back. */
     suspend fun delete(id: String) = withContext(io) {
@@ -99,7 +113,13 @@ class EditStore(
 
     private fun all(): List<SavedEdit> = folder.listFiles().orEmpty()
         .filter { it.isDirectory && !it.name.startsWith(TRASH) && File(it, "original").exists() }
-        .map { SavedEdit(it.name, File(it, THUMBNAIL), maxOf(File(it, STEPS).lastModified(), File(it, "original").lastModified())) }
+        .map {
+            SavedEdit(
+                it.name,
+                maxOf(File(it, STEPS).lastModified(), File(it, "original").lastModified()),
+                File(it, THUMBNAIL).lastModified()
+            )
+        }
         .sortedByDescending { it.changed }
 
     private fun copy(open: () -> InputStream?, target: File) {
@@ -126,7 +146,9 @@ class EditStore(
     private companion object {
         const val MOST = 10
         const val STEPS = "edit.json"
-        const val THUMBNAIL = "small.png"
+        const val THUMBNAIL = "small.png" // why: the old name, so edits from the first test builds keep their picture. It is WebP now
+        const val THUMBNAIL_QUALITY = 85
+        const val THUMBNAIL_PIXELS = 400_000L
         const val TRASH = "deleted-"
     }
 }

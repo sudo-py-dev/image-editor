@@ -77,7 +77,10 @@ fun AppScreens(app: ImageEditorApp, settings: Settings, shared: List<Uri>, onSha
             AboutScreen(report, context::openLink, context::copyReport, context::openReport) { screen = SETTINGS }
         }
 
-        screen.startsWith(EDIT) -> EditorRoute(app, screen.removePrefix(EDIT), settings) { screen = HOME }
+        screen.startsWith(EDIT) -> {
+            val id = screen.removePrefix(EDIT)
+            EditorRoute(app, id, settings, state.recent?.find { it.id == id }?.picture) { screen = HOME }
+        }
 
         else -> HomeRoute(home, onSettings = { screen = SETTINGS }, onCollage = { screen = COLLAGE }, onEdit = { screen = EDIT + it })
     }

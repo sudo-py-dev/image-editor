@@ -68,6 +68,8 @@ data class EditorState(
     val start: Edit? = null,
     val tools: Tools = Tools(),
     val photo: PixelSize? = null,
+    /** The small picture from the first screen, until [picture] is ready. */
+    val first: Bitmap? = null,
     val picture: Bitmap? = null,
     val compared: Bitmap? = null,
     val filters: Map<PhotoFilter, Bitmap> = emptyMap(),

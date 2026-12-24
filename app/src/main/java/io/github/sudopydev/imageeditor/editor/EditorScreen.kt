@@ -54,7 +54,10 @@ fun EditorScreen(
             val stage = @Composable { modifier: Modifier ->
                 Box(modifier) {
                     Stage(state, model.painter, stageEvents(model) { writing = true })
-                    if (state.picture == null || state.working || state.saving) CircularProgressIndicator(Modifier.align(Alignment.Center))
+                    val opening = state.picture == null && state.first == null
+                    if (opening || state.working || state.saving) {
+                        CircularProgressIndicator(Modifier.align(Alignment.Center))
+                    }
                     SnackbarHost(snackbar, Modifier.align(Alignment.BottomCenter))
                 }
             }

@@ -16,6 +16,7 @@ import io.github.sudopydev.imageeditor.edit.Tone
 import io.github.sudopydev.imageeditor.files.EditStore
 import io.github.sudopydev.imageeditor.files.FileType
 import io.github.sudopydev.imageeditor.finder
+import io.github.sudopydev.imageeditor.person
 import io.github.sudopydev.imageeditor.resource
 import io.github.sudopydev.imageeditor.settings.Settings
 import java.io.File
@@ -30,6 +31,9 @@ import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertSame
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -210,5 +214,31 @@ class EditorViewModelTest {
         assertTrue(editor.state.value.edit.tones.isNotEmpty())
         editor.undo()
         assertTrue(editor.state.value.edit.tones.isEmpty())
+    }
+
+    @Test
+    fun `leaving without a change does not save again, and leaving after one makes a new small picture`() = test {
+        val id = store.create { resource("person.png") }
+        val editor = editor(id = id)
+        val saves = store.changes.value
+        editor.saveNow()
+        advanceUntilIdle()
+        assertEquals(saves, store.changes.value)
+        val before = store.thumbnail(id)
+        editor.step { it.with(Tone.BRIGHTNESS, -80) }
+        editor.saveNow()
+        advanceUntilIdle()
+        assertTrue(requireNotNull(before).getPixel(5, 5) != requireNotNull(store.thumbnail(id)).getPixel(5, 5))
+    }
+
+    @Test
+    fun `the picture from the first screen is shown until the photo is ready`() = test {
+        val first = person()
+        val needs = EditorNeeds(store, log, ::finder, { next() }, CoroutineScope(thread), thread)
+        val editor = EditorViewModel(store.create { resource("person.png") }, needs, first)
+        assertSame(first, editor.state.value.first)
+        advanceUntilIdle()
+        assertNull(editor.state.value.first)
+        assertNotNull(editor.state.value.picture)
     }
 }

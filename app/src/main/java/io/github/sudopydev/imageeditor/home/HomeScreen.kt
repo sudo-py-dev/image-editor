@@ -1,5 +1,8 @@
 package io.github.sudopydev.imageeditor.home
 
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -104,7 +107,8 @@ private fun Page(state: HomeState, events: HomeEvents) = LazyVerticalGrid(
             SoftButton(stringResource(R.string.collage), events.onCollage, half, R.drawable.ic_grid_view, !state.busy)
         }
     }
-    if (state.recent.isEmpty()) {
+    val recent = state.recent ?: return@LazyVerticalGrid
+    if (recent.isEmpty()) {
         item(span = whole) { Welcome() }
     } else {
         item(span = whole) {
@@ -115,7 +119,7 @@ private fun Page(state: HomeState, events: HomeEvents) = LazyVerticalGrid(
                 style = MaterialTheme.typography.titleSmall
             )
         }
-        items(state.recent, key = { it.id }) { RecentCard(it, events, Modifier.animateItem()) }
+        items(recent, key = { it.id }) { RecentCard(it, events, Modifier.animateItem()) }
     }
 }
 
@@ -154,8 +158,10 @@ private fun RecentCard(edit: RecentEdit, events: HomeEvents, modifier: Modifier)
     modifier.aspectRatio(1f).clip(RoundedCornerShape(Corner.card)).background(MaterialTheme.colorScheme.surfaceContainerHigh)
         .clickable(onClickLabel = stringResource(R.string.continue_editing)) { events.onOpen(edit.id) }
 ) {
-    if (edit.picture != null) {
-        Image(edit.picture.asImageBitmap(), stringResource(R.string.edited_photo), Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
+    AnimatedVisibility(edit.picture != null, enter = fadeIn(), exit = fadeOut()) {
+        val picture = edit.picture ?: return@AnimatedVisibility
+        val image = remember(picture) { picture.asImageBitmap() }
+        Image(image, stringResource(R.string.edited_photo), Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
     }
     var open by remember { mutableStateOf(false) } // why: Compose state
     Box(Modifier.align(Alignment.TopEnd)) {

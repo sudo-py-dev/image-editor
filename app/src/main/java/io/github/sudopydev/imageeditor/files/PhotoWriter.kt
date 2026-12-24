@@ -27,7 +27,7 @@ enum class FileType(val mime: String, val extension: String) {
 /** Writes the picture, and the date and camera of the original. The place is left out when [removeLocation] is on. */
 fun writePhoto(picture: Bitmap, type: FileType, quality: Int, original: File, removeLocation: Boolean, target: File) {
     val ready = if (type == FileType.JPEG && picture.hasAlpha()) onWhite(picture) else picture
-    val written = target.outputStream().use { ready.compress(format(type), quality, it) }
+    val written = target.outputStream().use { ready.compress(compression(type), quality, it) }
     if (!written) throw IOException("Could not write the picture")
     copyDetails(original, target, removeLocation)
 }
@@ -40,7 +40,7 @@ private fun onWhite(picture: Bitmap) = createBitmap(picture.width, picture.heigh
 }
 
 @Suppress("DEPRECATION") // why: the old WEBP name is the only one before Android 11
-private fun format(type: FileType) = when (type) {
+fun compression(type: FileType) = when (type) {
     FileType.JPEG -> Bitmap.CompressFormat.JPEG
     FileType.PNG -> Bitmap.CompressFormat.PNG
     FileType.WEBP -> if (Build.VERSION.SDK_INT >= 30) Bitmap.CompressFormat.WEBP_LOSSY else Bitmap.CompressFormat.WEBP

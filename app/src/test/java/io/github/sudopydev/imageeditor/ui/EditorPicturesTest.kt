@@ -1,10 +1,13 @@
 package io.github.sudopydev.imageeditor.ui
 
+import android.graphics.BitmapFactory
 import android.net.Uri
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import io.github.sudopydev.imageeditor.R
+import io.github.sudopydev.imageeditor.crash.CrashLog
 import io.github.sudopydev.imageeditor.edit.Background
 import io.github.sudopydev.imageeditor.edit.ColorRange
 import io.github.sudopydev.imageeditor.edit.CropShape
@@ -12,13 +15,32 @@ import io.github.sudopydev.imageeditor.edit.PhotoFilter
 import io.github.sudopydev.imageeditor.edit.Tone
 import io.github.sudopydev.imageeditor.edit.shapedAs
 import io.github.sudopydev.imageeditor.editor.AdjustPart
+import io.github.sudopydev.imageeditor.editor.EditorNeeds
+import io.github.sudopydev.imageeditor.editor.EditorScreen
+import io.github.sudopydev.imageeditor.editor.EditorState
+import io.github.sudopydev.imageeditor.editor.EditorViewModel
 import io.github.sudopydev.imageeditor.editor.Tab
+import io.github.sudopydev.imageeditor.files.EditStore
+import io.github.sudopydev.imageeditor.finder
+import io.github.sudopydev.imageeditor.resource
+import io.github.sudopydev.imageeditor.settings.Settings
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.ParameterizedRobolectricTestRunner
 
 @RunWith(ParameterizedRobolectricTestRunner::class)
 class EditorPicturesTest(look: Look) : EditorPictures(look) {
+    @Test
+    fun opening() {
+        val small = resource("coffee.jpg").use(BitmapFactory::decodeStream)
+        val needs = EditorNeeds(EditStore(folder.root), CrashLog(folder.newFile()), ::finder, { null }, CoroutineScope(Dispatchers.IO))
+        val model = EditorViewModel("not read here", needs, small)
+        show { EditorScreen(EditorState(first = small), model, Settings(), SnackbarHostState(), {}, { _, _ -> }, {}) }
+        save("opening")
+    }
+
     @Test
     fun adjust() = with(open("astronaut.jpg")) {
         picture("tools")

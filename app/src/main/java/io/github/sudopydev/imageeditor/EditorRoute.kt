@@ -4,6 +4,7 @@ import android.content.ActivityNotFoundException
 import android.content.ClipData
 import android.content.Context
 import android.content.Intent
+import android.graphics.Bitmap
 import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
@@ -46,10 +47,10 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 @Composable
-fun EditorRoute(app: ImageEditorApp, id: String, settings: Settings, onClose: () -> Unit) = OwnModels {
+fun EditorRoute(app: ImageEditorApp, id: String, settings: Settings, first: Bitmap?, onClose: () -> Unit) = OwnModels {
     val model = viewModel<EditorViewModel>(
         factory = viewModelFactory {
-            initializer { EditorViewModel(id, EditorNeeds(app.store, app.crashLog, { app.personFinder }, app::read, app.scope)) }
+            initializer { EditorViewModel(id, EditorNeeds(app.store, app.crashLog, { app.personFinder }, app::read, app.scope), first) }
         }
     )
     val state by model.state.collectAsStateWithLifecycle()

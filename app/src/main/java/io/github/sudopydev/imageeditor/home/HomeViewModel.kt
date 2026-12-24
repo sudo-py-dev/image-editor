@@ -1,7 +1,6 @@
 package io.github.sudopydev.imageeditor.home
 
 import android.graphics.Bitmap
-import android.graphics.BitmapFactory
 import android.net.Uri
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
@@ -10,20 +9,21 @@ import io.github.sudopydev.imageeditor.crash.CrashLog
 import io.github.sudopydev.imageeditor.crash.guard
 import io.github.sudopydev.imageeditor.files.EditStore
 import io.github.sudopydev.imageeditor.files.NotAPhoto
+import io.github.sudopydev.imageeditor.files.SavedEdit
 import java.io.IOException
 import java.io.InputStream
-import kotlinx.coroutines.CoroutineDispatcher
-import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
 
-data class RecentEdit(val id: String, val picture: Bitmap?)
+/** [drawn] tells which small picture this is, so one that did not change is not read again. */
+data class RecentEdit(val id: String, val picture: Bitmap? = null, val drawn: Long = 0)
 
 data class HomeState(
-    val recent: List<RecentEdit> = emptyList(),
+    /** Null until the list was read, so the welcome is not shown for a moment to people with edits. */
+    val recent: List<RecentEdit>? = null,
     val busy: Boolean = false,
     val message: Int? = null,
     /** The last deleted edit, for as long as Undo is on the screen. */
@@ -32,12 +32,7 @@ data class HomeState(
     val ready: String? = null
 )
 
-class HomeViewModel(
-    private val store: EditStore,
-    private val crashLog: CrashLog,
-    private val open: (Uri) -> InputStream?,
-    private val io: CoroutineDispatcher = Dispatchers.IO
-) : ViewModel() {
+class HomeViewModel(private val store: EditStore, private val crashLog: CrashLog, private val open: (Uri) -> InputStream?) : ViewModel() {
     private val _state = MutableStateFlow(HomeState())
     val state = _state.asStateFlow()
 
@@ -48,11 +43,19 @@ class HomeViewModel(
     /** While the first screen is open. The last save of an edit can end after its screen is closed. */
     suspend fun watch(): Nothing = store.changes.collect {
         safely("list edits") {
-            val recent = withContext(io) {
-                store.list().map { RecentEdit(it.id, if (it.thumbnail.exists()) BitmapFactory.decodeFile(it.thumbnail.path) else null) }
+            val edits = store.list()
+            val before = _state.value.recent.orEmpty().associateBy { it.id }
+            _state.update { state -> state.copy(recent = edits.map { before[it.id] ?: RecentEdit(it.id) }) }
+            coroutineScope {
+                edits.filter { before[it.id]?.picture == null || before[it.id]?.drawn != it.drawn }.forEach { launch { show(it) } }
             }
-            _state.update { it.copy(recent = recent) }
         }
+    }
+
+    /** Each picture comes in when it is ready, and none waits for the others. */
+    private suspend fun show(edit: SavedEdit) {
+        val new = RecentEdit(edit.id, store.thumbnail(edit.id), edit.drawn)
+        _state.update { state -> state.copy(recent = state.recent?.map { if (it.id == new.id) new else it }) }
     }
 
     fun open(photo: Uri) {
@@ -69,7 +72,7 @@ class HomeViewModel(
 
     fun delete(id: String) = work("delete edit") {
         store.delete(id)
-        _state.update { state -> state.copy(recent = state.recent.filterNot { it.id == id }, deleted = id) }
+        _state.update { state -> state.copy(recent = state.recent?.filterNot { it.id == id }, deleted = id) }
     }
 
     fun undoDelete(id: String) = work("undo delete") {

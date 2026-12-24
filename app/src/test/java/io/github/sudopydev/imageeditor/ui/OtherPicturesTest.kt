@@ -36,7 +36,7 @@ class OtherPicturesTest(look: Look) : Pictures(look) {
 
     @Test
     fun welcome() {
-        show { HomeScreen(HomeState(), SnackbarHostState(), homeEvents) }
+        show { HomeScreen(HomeState(emptyList()), SnackbarHostState(), homeEvents) }
         save("home-empty")
     }
 
@@ -45,6 +45,13 @@ class OtherPicturesTest(look: Look) : Pictures(look) {
         val recent = (photos + photos).mapIndexed { at, photo -> RecentEdit("$at", photo) }
         show { HomeScreen(HomeState(recent), SnackbarHostState(), homeEvents) }
         save("home")
+    }
+
+    @Test
+    fun homeLoading() {
+        val recent = photos.mapIndexed { at, photo -> RecentEdit("$at", photo.takeIf { at < 2 }) }
+        show { HomeScreen(HomeState(recent), SnackbarHostState(), homeEvents) }
+        save("home-loading")
     }
 
     private val collageEvents = CollageEvents({}, {}, {}, {}, {}, {})

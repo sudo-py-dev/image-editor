@@ -55,14 +55,15 @@ class EditorNeeds(
     val previewPixels: Long = 1_600_000
 )
 
-class EditorViewModel(private val id: String, private val needs: EditorNeeds) : ViewModel() {
+class EditorViewModel(private val id: String, private val needs: EditorNeeds, first: Bitmap? = null) : ViewModel() {
     private val photos = ConcurrentHashMap<String, Bitmap>()
     private val history = MutableStateFlow(History())
     private val renderer = CompletableDeferred<Renderer>()
-    private val _state = MutableStateFlow(EditorState())
+    private val _state = MutableStateFlow(EditorState(first = first))
     private val _events = Channel<EditorEvent>(Channel.BUFFERED)
 
     private val keeping = Mutex()
+    private var drawn: Edit? = null // why: what the small picture shows now, changed only inside [keeping]
 
     val painter = LayerPainter(photos::get)
     val state = _state.asStateFlow()
@@ -70,7 +71,7 @@ class EditorViewModel(private val id: String, private val needs: EditorNeeds) : 
 
     init {
         viewModelScope.launch {
-            needs.crashLog.guard("open edit", { _state.update { it.copy(failed = true) } }) { load() }
+            needs.crashLog.guard("open edit", { _state.update { it.copy(failed = true) } }) { whenSlow { load() } }
         }
     }
 
@@ -99,17 +100,27 @@ class EditorViewModel(private val id: String, private val needs: EditorNeeds) : 
         .distinctUntilChanged()
         .conflate()
         .collect { (edit, whole) ->
-            val slow = viewModelScope.launch {
-                delay(SHOW_WORK_AFTER_MS)
-                _state.update { it.copy(working = true) }
-            }
             needs.crashLog.guard("draw", { fail(it) }) {
-                val picture = renderer.await().preview(edit, whole)
-                _state.update { it.copy(picture = picture) }
+                whenSlow {
+                    val picture = renderer.await().preview(edit, whole)
+                    _state.update { it.copy(picture = picture, first = null) }
+                }
             }
+        }
+
+    /** Shows that the app is working, but not for work that is done at once. */
+    private suspend fun whenSlow(work: suspend () -> Unit) {
+        val slow = viewModelScope.launch {
+            delay(SHOW_WORK_AFTER_MS)
+            _state.update { it.copy(working = true) }
+        }
+        try {
+            work()
+        } finally {
             slow.cancel()
             _state.update { it.copy(working = false) }
         }
+    }
 
     private fun change(change: (History) -> History) {
         history.update(change)
@@ -265,21 +276,21 @@ class EditorViewModel(private val id: String, private val needs: EditorNeeds) : 
         }
     )
 
-    private fun save() = keep { null }
+    private fun save() = keep { needs.store.save(id, it, thumbnail = null) }
 
-    /** With a new small picture for the first screen. */
+    /** With a new small picture for the first screen, if something changed since the last one. */
     fun saveNow() {
         val ready = readyRenderer() ?: return
-        keep { ready.thumbnail(it) }
+        keep {
+            if (it != drawn) needs.store.save(id, it, ready.thumbnail(it))
+            drawn = it
+        }
     }
 
     /** One after the other, and always the newest steps, so an old save can never win. */
-    private fun keep(thumbnail: suspend (Edit) -> Bitmap?) = needs.app.launch {
+    private fun keep(save: suspend (Edit) -> Unit) = needs.app.launch {
         needs.crashLog.guard("keep edit", { tell(R.string.cannot_keep) }) {
-            keeping.withLock {
-                val edit = history.value.now
-                needs.store.save(id, edit, thumbnail(edit))
-            }
+            keeping.withLock { save(history.value.now) }
         }
     }
 

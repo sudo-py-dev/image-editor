@@ -1,6 +1,7 @@
 package io.github.sudopydev.imageeditor.editor
 
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
@@ -14,6 +15,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
@@ -61,6 +63,7 @@ fun Stage(state: EditorState, painter: LayerPainter, events: StageEvents, modifi
     val shade = MaterialTheme.colorScheme.scrim.copy(alpha = Fade.SHADE)
     val selected = state.edit.layer(state.tools.selected) as? PlacedLayer
     Box(modifier.fillMaxSize().padding(horizontal = if (cropping) Space.l else Space.xs, vertical = Space.s)) {
+        if (picture == null) state.first?.let { Image(it.asImageBitmap(), contentDescription = null, Modifier.fillMaxSize()) }
         Canvas(
             Modifier.fillMaxSize().onSizeChanged { view.room = Size(it.width.toFloat(), it.height.toFloat()) }
                 .semantics { contentDescription = name }
