@@ -1,0 +1,40 @@
+name: Bug report
+description: Something works incorrectly, but the app doesn't close.
+title: "Bug: "
+labels: ["bug"]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: What went wrong?
+      description: What you expected, and what happened instead. Please leave out private photos.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to see it
+      placeholder: |
+        1. Open Settings
+        2. Press Language
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Image Editor version
+      description: At the bottom of Settings.
+      placeholder: "0.0.1"
+    validations:
+      required: true
+  - type: input
+    id: device
+    attributes:
+      label: Phone and Android version
+      placeholder: Google Pixel 9, Android 15
+    validations:
+      required: true
+  - type: textarea
+    id: extra
+    attributes:
+      label: Screenshots or anything else

@@ -1,0 +1,26 @@
+name: Crash report
+description: Image Editor closed by itself. "Report on GitHub" on the crash screen fills this in.
+title: "Crash: "
+labels: ["bug", "crash"]
+body:
+  - type: textarea
+    id: report
+    attributes:
+      label: Crash report
+      description: From the crash screen. If it looks cut off, tap Copy in the app and paste it here.
+      render: text
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: What were you doing?
+      description: For example, "saving a photo". No private photos.
+  - type: dropdown
+    id: repeats
+    attributes:
+      label: Does it happen again?
+      options:
+        - Every time
+        - Sometimes
+        - Only once so far
