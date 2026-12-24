@@ -9,11 +9,13 @@ import io.github.sudopydev.imageeditor.edit.Background
 import io.github.sudopydev.imageeditor.edit.CropBox
 import io.github.sudopydev.imageeditor.edit.Cutout
 import io.github.sudopydev.imageeditor.edit.Edit
+import io.github.sudopydev.imageeditor.edit.Frame
 import io.github.sudopydev.imageeditor.edit.MaskStroke
 import io.github.sudopydev.imageeditor.edit.PhotoFilter
 import io.github.sudopydev.imageeditor.edit.PixelSize
 import io.github.sudopydev.imageeditor.edit.Retouch
 import io.github.sudopydev.imageeditor.edit.RetouchTool
+import io.github.sudopydev.imageeditor.edit.Tone
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.sync.Mutex
@@ -33,6 +35,7 @@ class Renderer(
     private class Step(val retouch: List<Retouch>, val patch: Patch?)
     private class Retouched(val steps: List<Step>, val picture: Bitmap)
     private class KeptMask(val retouch: List<Retouch>, val strokes: List<MaskStroke>, val mask: Mask)
+    private class Kept(val edit: Edit, val whole: Boolean, val picture: Bitmap)
     private class Cut(val retouch: List<Retouch>, val cutout: Cutout, val picture: Bitmap)
 
     private val lock = Mutex()
@@ -40,15 +43,30 @@ class Renderer(
     private var found: Pair<List<Retouch>, FloatArray>? = null // why: a cache, changed only inside the lock
     private var kept: KeptMask? = null // why: a cache, changed only inside the lock
     private var cut: Cut? = null // why: a cache, changed only inside the lock
+    private var base: Kept? = null // why: a cache, changed only inside the lock
+    private var shown: Kept? = null // why: a cache, changed only inside the lock
 
     val size = PixelSize(small.width, small.height)
 
     /** The preview without layers and frame. With [whole], what the crop cuts away is shown too. */
     suspend fun preview(edit: Edit, whole: Boolean = false): Bitmap = withContext(worker) {
         lock.withLock {
-            val geometry = if (whole) edit.geometry.copy(crop = CropBox()) else edit.geometry
-            ColorEngine(edit).apply(shaped(cutout(edit), edit.copy(geometry = geometry)))
+            val wanted = edit.copy(layers = emptyList(), frame = Frame())
+            val now = shown?.takeIf { it.edit == wanted && it.whole == whole }
+                ?: Kept(wanted, whole, ColorEngine(edit.copy(tones = edit.tones - SLOW)).apply(base(edit, whole)))
+            shown = now
+            now.picture
         }
+    }
+
+    /** The slow half of the preview, before the colors. */
+    private suspend fun base(edit: Edit, whole: Boolean): Bitmap {
+        val slow = Edit(edit.geometry, edit.tones.filterKeys { it in SLOW }, retouch = edit.retouch, cutout = edit.cutout)
+        base?.let { if (it.edit == slow && it.whole == whole) return it.picture }
+        val geometry = if (whole) edit.geometry.copy(crop = CropBox()) else edit.geometry
+        val picture = ColorEngine(Edit(tones = slow.tones)).apply(shaped(cutout(edit), edit.copy(geometry = geometry)))
+        base = Kept(slow, whole, picture)
+        return picture
     }
 
     /** Is there a person, or something the user painted? */
@@ -65,7 +83,8 @@ class Renderer(
     suspend fun thumbnail(edit: Edit): Bitmap {
         val picture = preview(edit)
         return withContext(worker) {
-            val size = PixelSize(picture.width, picture.height).fitted(THUMBNAIL)
+            val whole = PixelSize(picture.width, picture.height)
+            val size = whole.fitted(minOf(THUMBNAIL_LONGEST, THUMBNAIL * whole.longer / whole.shorter))
             picture.shrunk(size.width, size.height).editableCopy().also { finish(it, edit) }
         }
     }
@@ -142,6 +161,12 @@ class Renderer(
 
     private companion object {
         const val FILTER_PICTURE = 220
+
+        /** Sharp in a square card, also when the photo is wide. */
         const val THUMBNAIL = 480
+        const val THUMBNAIL_LONGEST = 960
+
+        /** These look at many pixels around each pixel. */
+        val SLOW = setOf(Tone.NOISE, Tone.SHARPNESS)
     }
 }

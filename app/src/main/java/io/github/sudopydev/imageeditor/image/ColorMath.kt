@@ -65,16 +65,16 @@ fun Pixel.vibrance(amount: Float) {
     saturate(1 + amount * (1 - strength) * skin)
 }
 
-fun Pixel.filter(look: PhotoFilter, strength: Float) {
+fun Pixel.filter(look: PhotoFilter, contrast: ContrastTable, strength: Float) {
     val r0 = r
     val g0 = g
     val b0 = b
     warm(look.warmth, 0f)
     saturate(1 + look.saturation)
     clamp()
-    r = withContrast(r, look.contrast)
-    g = withContrast(g, look.contrast)
-    b = withContrast(b, look.contrast)
+    r = contrast.at(r)
+    g = contrast.at(g)
+    b = contrast.at(b)
     val bright = light
     val dark = 1 - bright
     add(

@@ -63,3 +63,15 @@ fun withContrast(value: Float, contrast: Float): Float {
     val curved = if (value < 0.5f) 0.5f * (2 * value).pow(1 + contrast * 1.6f) else 1 - 0.5f * (2 - 2 * value).pow(1 + contrast * 1.6f)
     return clamp(curved)
 }
+
+/** [withContrast] worked out once for fine steps, because it is too slow for every pixel. */
+class ContrastTable(contrast: Float) {
+    private val values = FloatArray(STEPS + 1) { withContrast(it.toFloat() / STEPS, contrast) }
+
+    /** [value] is from 0 to 1. */
+    fun at(value: Float) = values[(value * STEPS + 0.5f).toInt()]
+
+    private companion object {
+        const val STEPS = 4096
+    }
+}

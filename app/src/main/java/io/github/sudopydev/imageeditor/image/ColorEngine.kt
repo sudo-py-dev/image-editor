@@ -24,6 +24,7 @@ class ColorEngine(private val edit: Edit) {
     private val needsMap = highlights != 0f || shadows != 0f || clarity != 0f
     private val colors = edit.colors.takeIf { it.isNotEmpty() }?.let(::ColorTable)
     private val look = edit.filter.takeIf { it != PhotoFilter.NONE && edit.filterStrength > 0 }
+    private val lookContrast = ContrastTable(edit.filter.contrast)
     private val curves = edit.curves.takeIf { it.isNotEmpty() }?.let { curves ->
         val all = curveTable(curves[Channel.ALL].orEmpty())
         listOf(Channel.RED, Channel.GREEN, Channel.BLUE).map { channel ->
@@ -69,7 +70,7 @@ class ColorEngine(private val edit: Edit) {
         if (vibrance != 0f) pixel.vibrance(vibrance)
         pixel.clamp()
         colors?.apply(pixel)
-        look?.let { pixel.filter(it, edit.filterStrength / 100f) }
+        look?.let { pixel.filter(it, lookContrast, edit.filterStrength / 100f) }
         curves?.let { (red, green, blue) ->
             pixel.r = sample(red, 256, 1, pixel.r * 255, 0f)
             pixel.g = sample(green, 256, 1, pixel.g * 255, 0f)

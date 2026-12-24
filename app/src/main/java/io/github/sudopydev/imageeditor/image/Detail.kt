@@ -5,6 +5,9 @@ import kotlin.math.abs
 
 /** Sharpness and noise look at the pixels around each pixel, so a strip is read with a few more rows. */
 class Detail(private val sharpen: Float, private val smooth: Float) {
+    /** For each difference in color: how much a neighbor counts. */
+    private val weights = FloatArray(256) { maxOf(0f, 1 - it / (12 + smooth * 50)) }
+
     fun read(source: Bitmap, top: Int, rows: Int): IntArray {
         val width = source.width
         if (sharpen == 0f && smooth == 0f) {
@@ -31,7 +34,6 @@ class Detail(private val sharpen: Float, private val smooth: Float) {
 
         /** The middle of the neighbors that look alike, so edges stay sharp. */
         private fun calmed(center: Int, x: Int, y: Int): Int {
-            val reach = 12 + smooth * 50
             var r = 0f // why: a sum over the neighbors, for every pixel
             var g = 0f // why: a sum over the neighbors, for every pixel
             var b = 0f // why: a sum over the neighbors, for every pixel
@@ -44,7 +46,7 @@ class Detail(private val sharpen: Float, private val smooth: Float) {
                         abs(greenOf(near) - greenOf(center)),
                         abs(blueOf(near) - blueOf(center))
                     )
-                    val weight = maxOf(0f, 1 - difference / reach)
+                    val weight = weights[difference]
                     r += redOf(near) * weight
                     g += greenOf(near) * weight
                     b += blueOf(near) * weight
@@ -60,14 +62,15 @@ class Detail(private val sharpen: Float, private val smooth: Float) {
         }
 
         private fun sharpened(center: Int, x: Int, y: Int): Int {
-            fun part(of: (Int) -> Int): Int {
+            fun part(shift: Int): Int {
+                fun of(color: Int) = (color shr shift) and 255
                 val near = of(at(x - step, y)) + of(at(x + step, y)) + of(at(x, y - step)) + of(at(x, y + step))
                 val corners =
                     of(at(x - step, y - step)) + of(at(x + step, y - step)) + of(at(x - step, y + step)) + of(at(x + step, y + step))
                 val average = (near * 2 + corners) / 12f
                 return (of(center) + (of(center) - average) * sharpen * 1.8f).toInt().coerceIn(0, 255)
             }
-            return rgb(part(::redOf), part(::greenOf), part(::blueOf), alphaOf(center))
+            return rgb(part(16), part(8), part(0), alphaOf(center))
         }
     }
 
