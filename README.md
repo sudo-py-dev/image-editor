@@ -21,7 +21,7 @@
   <img src="docs/screenshots/adjust.jpg" width="240" alt="The Adjust tool, with one slider for brightness">
 </p>
 <p align="center">
-  <img src="docs/screenshots/text-dark.jpg" width="240" alt="Text on a photo of a coffee cup, in dark mode">
+  <img src="docs/screenshots/gradient-dark.jpg" width="240" alt="Text with a gradient on a photo of a coffee cup, in dark mode">
   <img src="docs/screenshots/cutout.jpg" width="240" alt="The same photo without its background">
   <img src="docs/screenshots/filters-hebrew.jpg" width="240" alt="Filters in Hebrew">
 </p>
@@ -41,6 +41,7 @@ The pictures are drawn by the app's own tests, not taken on a phone.
 | **Cutout** | Finds people, then no background, a blur, a color or another photo behind them |
 | **Add** | Text, drawing, stickers, shapes, another photo |
 | **Frame** | Line, rounded, polaroid, film, double |
+| **Colors** | Ready colors and gradients, any color by hand, by its code or from the photo, and your own gradient with up to 6 colors |
 | **Collage** | 2 to 9 photos, with layouts, gaps and round corners |
 
 Every step can be undone, and the original photo never changes.
@@ -62,8 +63,9 @@ Every step can be undone, and the original photo never changes.
 1. Press **Open a photo**, or share a photo to Image Editor from another app.
 2. Press one of the eight tools. **Auto** works at once, and the others open.
 3. Change what you want. **Done** keeps it, and **X** takes it away.
-4. Hold the button with two halves to see the original.
-5. Press **Save**, and choose to save a copy or to share it. Copies are in Pictures, Image Editor.
+4. For more colors, press the paint palette at the start of the color row.
+5. Hold the button with two halves to see the original.
+6. Press **Save**, and choose to save a copy or to share it. Copies are in Pictures, Image Editor.
 
 Close the app whenever you want. The last 10 edits wait on the first screen, and an unfinished collage waits in **Collage**.
 

@@ -2,7 +2,12 @@ package io.github.sudopydev.imageeditor.files
 
 import android.graphics.Bitmap
 import androidx.core.graphics.createBitmap
+import io.github.sudopydev.imageeditor.edit.ColorStop
 import io.github.sudopydev.imageeditor.edit.Edit
+import io.github.sudopydev.imageeditor.edit.Frame
+import io.github.sudopydev.imageeditor.edit.FrameStyle
+import io.github.sudopydev.imageeditor.edit.Gradient
+import io.github.sudopydev.imageeditor.edit.Solid
 import io.github.sudopydev.imageeditor.edit.TextLayer
 import io.github.sudopydev.imageeditor.edit.Tone
 import io.github.sudopydev.imageeditor.editor.Exporter
@@ -50,6 +55,21 @@ class EditStoreTest {
         val edit = Edit(layers = listOf(TextLayer(1, "שלום \"world\"\n:)"))).with(Tone.WARMTH, -30)
         store.save(id, edit, thumbnail = null)
         assertEquals(edit, EditStore(folder.root).load(id))
+    }
+
+    @Test
+    fun `gradients come back, and colors from before gradients still open`() = runTest {
+        val id = create()
+        val gradient = Gradient(listOf(ColorStop(0f, -1), ColorStop(1f, -65536)), angle = 45, round = true)
+        val edit = Edit(frame = Frame(FrameStyle.LINE, gradient), layers = listOf(TextLayer(1, "a", Solid(-65536))))
+        store.save(id, edit, thumbnail = null)
+        assertEquals(edit, store.load(id))
+        File(folder.root, "$id/edit.json").writeText("""{"frame":{"style":"LINE","color":-65536}}""")
+        assertEquals(Edit(frame = Frame(FrameStyle.LINE, Solid(-65536))), store.load(id))
+        for (broken in listOf("\"red\"", "{}", """{"stops":[]}""", "null", "[1]")) {
+            File(folder.root, "$id/edit.json").writeText("""{"frame":{"style":"LINE","color":$broken}}""")
+            assertEquals(broken, Edit(), store.load(id))
+        }
     }
 
     @Test

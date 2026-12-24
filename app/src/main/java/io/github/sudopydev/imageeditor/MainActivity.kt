@@ -6,12 +6,14 @@ import android.net.Uri
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.core.content.IntentCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.sudopydev.imageeditor.settings.inLanguage
+import io.github.sudopydev.imageeditor.ui.LocalRecentFills
 import io.github.sudopydev.imageeditor.ui.theme.AppTheme
 
 class MainActivity : ComponentActivity() {
@@ -26,7 +28,9 @@ class MainActivity : ComponentActivity() {
         setContent {
             val settings by app.settings.settings.collectAsStateWithLifecycle()
             AppTheme(settings.appearance, settings.phoneColors) {
-                AppScreens(app, settings, shared, onSharedOpened = { shared = emptyList() })
+                CompositionLocalProvider(LocalRecentFills provides app.recentFills) {
+                    AppScreens(app, settings, shared, onSharedOpened = { shared = emptyList() })
+                }
             }
         }
     }

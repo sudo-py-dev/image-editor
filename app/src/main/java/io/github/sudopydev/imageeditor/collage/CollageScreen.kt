@@ -46,6 +46,7 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
 import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -58,14 +59,19 @@ import io.github.sudopydev.imageeditor.R
 import io.github.sudopydev.imageeditor.ui.AppButton
 import io.github.sudopydev.imageeditor.ui.AppChip
 import io.github.sudopydev.imageeditor.ui.AppIconButton
+import io.github.sudopydev.imageeditor.ui.ColorMixer
 import io.github.sudopydev.imageeditor.ui.ColorRow
 import io.github.sudopydev.imageeditor.ui.ControlShape
 import io.github.sudopydev.imageeditor.ui.Message
+import io.github.sudopydev.imageeditor.ui.Mixer
+import io.github.sudopydev.imageeditor.ui.MixerEvents
 import io.github.sudopydev.imageeditor.ui.OneLine
 import io.github.sudopydev.imageeditor.ui.Segments
 import io.github.sudopydev.imageeditor.ui.ToolRow
 import io.github.sudopydev.imageeditor.ui.ValueSlider
+import io.github.sudopydev.imageeditor.ui.holdAndMove
 import io.github.sudopydev.imageeditor.ui.theme.Corner
+import io.github.sudopydev.imageeditor.ui.theme.Part
 import io.github.sudopydev.imageeditor.ui.theme.Size as Sizes
 import io.github.sudopydev.imageeditor.ui.theme.Space
 import io.github.sudopydev.imageeditor.ui.theme.Stroke as Lines
@@ -75,6 +81,7 @@ class CollageEvents(
     val onRemove: () -> Unit,
     val onPress: (Int) -> Unit,
     val onChange: ((Collage) -> Collage) -> Unit,
+    val onMixer: (Mixer?) -> Unit,
     val onMake: () -> Unit,
     val onBack: () -> Unit
 )
@@ -82,7 +89,8 @@ class CollageEvents(
 @Composable
 fun CollageScreen(state: CollageState, snackbar: SnackbarHostState, events: CollageEvents) = Surface(Modifier.fillMaxSize()) {
     BoxWithConstraints(Modifier.safeDrawingPadding()) {
-        val wide = maxWidth > maxHeight
+        // The keyboard makes the space lower, but it does not turn the phone.
+        val wide = LocalWindowInfo.current.containerSize.run { width > height }
         val sidePanel = minOf(Sizes.sidePanel, maxWidth / 2)
         val tall = maxHeight
         val enough = state.collage.photos.size >= FEWEST_PHOTOS
@@ -114,7 +122,7 @@ fun CollageScreen(state: CollageState, snackbar: SnackbarHostState, events: Coll
             Column {
                 CollageBar(state, events)
                 picture(Modifier.weight(1f).fillMaxWidth())
-                if (enough) CollagePanel(state, events, Modifier.fillMaxWidth(), tall / 2)
+                if (enough) CollagePanel(state, events, Modifier.fillMaxWidth(), tall * if (state.mixer == null) Part.PANEL else Part.MIXER)
             }
         }
     }
@@ -144,6 +152,8 @@ private fun CollagePicture(state: CollageState, events: CollageEvents) {
     val collage = state.collage
     val now by rememberUpdatedState(collage)
     val send by rememberUpdatedState(events)
+    val mixer by rememberUpdatedState(state.mixer)
+    val picking = state.mixer?.picking == true
     val accent = MaterialTheme.colorScheme.primary
     val name = pluralName(collage.photos.size)
     fun at(place: Offset, size: IntSize) = now.cells.indexOfFirst { cell ->
@@ -152,13 +162,22 @@ private fun CollagePicture(state: CollageState, events: CollageEvents) {
     Canvas(
         Modifier.aspectRatio(collage.shape.across.toFloat() / collage.shape.down).clip(RoundedCornerShape(Corner.small))
             .semantics { contentDescription = name }
-            .pointerInput(Unit) { detectTapGestures { place -> at(place, size)?.let { send.onPress(it) } } }
-            .pointerInput(Unit) {
-                detectDragGestures { change, by ->
-                    val index = at(change.position, size) ?: return@detectDragGestures
-                    val box = placeOf(now.cells[index], 0f, size.width.toFloat(), size.height.toFloat())
-                    send.onChange {
-                        it.copy(photos = it.photos.mapIndexed { i, photo -> if (i == index) photo.dragged(by.x, by.y, box) else photo })
+            .pointerInput(picking) {
+                if (!picking) return@pointerInput
+                holdAndMove({}, { place ->
+                    val color = now.colorAt(place.x, place.y, size.width.toFloat(), size.height.toFloat())
+                    send.onChange { it.copy(color = mixer?.changed(it.color, color) ?: it.color) }
+                }, { send.onMixer(mixer?.copy(picking = false)) })
+            }
+            .pointerInput(picking) { if (!picking) detectTapGestures { place -> at(place, size)?.let { send.onPress(it) } } }
+            .pointerInput(picking) {
+                if (!picking) {
+                    detectDragGestures { change, by ->
+                        val index = at(change.position, size) ?: return@detectDragGestures
+                        val box = placeOf(now.cells[index], 0f, size.width.toFloat(), size.height.toFloat())
+                        send.onChange {
+                            it.copy(photos = it.photos.mapIndexed { i, photo -> if (i == index) photo.dragged(by.x, by.y, box) else photo })
+                        }
                     }
                 }
             }
@@ -185,6 +204,10 @@ private fun CollagePanel(state: CollageState, events: CollageEvents, modifier: M
         Modifier.verticalScroll(rememberScrollState()).padding(vertical = Space.l).widthIn(max = Sizes.contentMax),
         verticalArrangement = Arrangement.spacedBy(Space.m, Alignment.Bottom)
     ) {
+        if (state.mixer != null) {
+            val mixing = MixerEvents(events.onMixer, { fill -> events.onChange { it.copy(color = fill) } }, {})
+            return@Column ColorMixer(state.collage.color, state.mixer, mixing)
+        }
         Text(
             stringResource(if (state.selected == null) R.string.collage_help else R.string.collage_swap),
             Modifier.padding(horizontal = Space.xl),
@@ -226,7 +249,7 @@ private fun CollageChoices(part: CollagePart, collage: Collage, events: CollageE
         }, {})
     }
 
-    CollagePart.COLOR -> ColorRow(collage.color) { color -> events.onChange { it.copy(color = color) } }
+    CollagePart.COLOR -> ColorRow(collage.color, { events.onMixer(Mixer()) }) { color -> events.onChange { it.copy(color = color) } }
 }
 
 @Composable

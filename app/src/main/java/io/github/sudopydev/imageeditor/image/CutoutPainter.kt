@@ -7,6 +7,7 @@ import android.graphics.Paint
 import android.graphics.PorterDuff
 import android.graphics.PorterDuffXfermode
 import android.graphics.Rect
+import android.graphics.RectF
 import io.github.sudopydev.imageeditor.edit.Background
 import io.github.sudopydev.imageeditor.edit.Cutout
 
@@ -19,7 +20,7 @@ fun paintCutout(photo: Bitmap, mask: Mask, cutout: Cutout, backgroundPhoto: Bitm
     val behind = paint(PorterDuff.Mode.DST_OVER)
     when (cutout.background) {
         Background.ORIGINAL, Background.NONE -> Unit
-        Background.COLOR -> canvas.drawColor(cutout.color, PorterDuff.Mode.DST_OVER)
+        Background.COLOR -> canvas.drawPaint(behind.apply { fillWith(cutout.color, RectF(all)) })
         Background.BLUR -> canvas.drawBitmap(blurredBackground(photo, mask, cutout.blur), null, all, behind)
         Background.PHOTO -> if (backgroundPhoto != null) canvas.drawBitmap(backgroundPhoto, cover(backgroundPhoto, out), behind)
     }

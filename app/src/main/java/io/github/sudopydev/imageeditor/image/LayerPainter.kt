@@ -84,7 +84,7 @@ class LayerPainter(private val photo: (String) -> Bitmap?) {
     }
 
     private fun shapePaint(layer: ShapeLayer, size: Float) = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        color = layer.color
+        fillWith(layer.color, shapeBox(layer.kind, size))
         style = if (layer.filled && layer.kind != ShapeKind.LINE && layer.kind != ShapeKind.ARROW) Paint.Style.FILL else Paint.Style.STROKE
         strokeWidth = size * 0.045f
         strokeCap = Paint.Cap.ROUND
@@ -93,14 +93,17 @@ class LayerPainter(private val photo: (String) -> Bitmap?) {
 
     private fun drawText(canvas: Canvas, layer: TextLayer, size: Float, box: RectF) {
         val paint = textPaint(layer, size)
-        val contrast = if (ColorUtils.calculateLuminance(layer.color) > 0.4) Color.BLACK else Color.WHITE
+        val words = textLayout(layer.text, paint)
+        paint.fillWith(layer.color, RectF(0f, 0f, words.width.toFloat(), words.height.toFloat()))
+        val contrast = layer.color.contrast()
         when (layer.look) {
             TextLook.PLAIN -> Unit
 
             TextLook.SHADOW -> paint.setShadowLayer(size * 0.12f, 0f, size * 0.04f, ColorUtils.setAlphaComponent(Color.BLACK, 170))
 
             TextLook.BOX -> {
-                canvas.drawRoundRect(box, size * 0.2f, size * 0.2f, Paint(Paint.ANTI_ALIAS_FLAG).apply { color = layer.color })
+                canvas.drawRoundRect(box, size * 0.2f, size * 0.2f, Paint(Paint.ANTI_ALIAS_FLAG).apply { fillWith(layer.color, box) })
+                paint.shader = null
                 paint.color = contrast
             }
 
@@ -114,12 +117,11 @@ class LayerPainter(private val photo: (String) -> Bitmap?) {
                 centerText(canvas, textLayout(layer.text, line))
             }
         }
-        centerText(canvas, textLayout(layer.text, paint))
+        centerText(canvas, words)
     }
 
     private fun textPaint(layer: TextLayer, size: Float) = TextPaint(Paint.ANTI_ALIAS_FLAG).apply {
         textSize = size
-        color = layer.color
         val family = when (layer.font) {
             TextFont.SANS -> "sans-serif"
             TextFont.SERIF -> "serif"
@@ -144,25 +146,27 @@ class LayerPainter(private val photo: (String) -> Bitmap?) {
     private fun centerText(canvas: Canvas, layout: StaticLayout) =
         canvas.withTranslation(-layout.width / 2f, -layout.height / 2f) { layout.draw(this) }
 
-    private fun drawLine(canvas: Canvas, layer: DrawLayer, width: Float, height: Float) {
+    /** Also the line that the finger draws now. */
+    fun drawLine(canvas: Canvas, layer: DrawLayer, width: Float, height: Float) {
         val path = linePath(layer.spots, width, height)
         val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
             style = Paint.Style.STROKE
             strokeCap = Paint.Cap.ROUND
             strokeJoin = Paint.Join.ROUND
             strokeWidth = layer.width * minOf(width, height)
-            color = layer.color
         }
+        val box = RectF().also { path.computeBounds(it, true) }.apply { inset(-paint.strokeWidth / 2, -paint.strokeWidth / 2) }
+        paint.fillWith(layer.color, box)
         when (layer.pen) {
             Pen.PEN -> Unit
 
-            Pen.MARKER -> paint.color = ColorUtils.setAlphaComponent(layer.color, 110)
+            Pen.MARKER -> paint.alpha = 110
 
             Pen.NEON -> {
                 val glow = Paint(paint).apply { maskFilter = BlurMaskFilter(paint.strokeWidth * 1.2f, BlurMaskFilter.Blur.NORMAL) }
                 glow.strokeWidth = paint.strokeWidth * 1.8f
                 canvas.drawPath(path, glow)
-                paint.color = ColorUtils.blendARGB(layer.color, Color.WHITE, 0.75f)
+                paint.fillWith(layer.color.recolored { ColorUtils.blendARGB(it, Color.WHITE, 0.75f) }, box)
             }
         }
         canvas.drawPath(path, paint)

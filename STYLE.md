@@ -13,6 +13,7 @@ All sizes are in [Tokens.kt](app/src/main/java/io/github/sudopydev/imageeditor/u
 - Tools are round buttons with a name under each, up to five in an `EvenRow`, so none is hidden. Less common ones are in More, in a `ToolSheet`.
 - When something has many choices, `Segments` shows one group of them at a time.
 - Choices are chips or swatches. Amounts are sliders, with the name and the number over them.
+- More colors open in the panel and not over the photo, so each change is seen at once. The color row, the square, the hue bar and the gradient bar are the same in every tool.
 - X takes back what the tool did, and a message offers Undo. Back keeps it.
 - A question or a form is a bottom sheet. Deleting has Undo, not a question.
 - A button is at least 48dp. Its name stays on one line and gets smaller when there is no room.

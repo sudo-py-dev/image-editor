@@ -2,6 +2,7 @@ package io.github.sudopydev.imageeditor.collage
 
 import android.net.Uri
 import android.util.AtomicFile
+import io.github.sudopydev.imageeditor.edit.Fill
 import io.github.sudopydev.imageeditor.files.NotAPhoto
 import io.github.sudopydev.imageeditor.files.isPhoto
 import io.github.sudopydev.imageeditor.files.readPhoto
@@ -27,7 +28,7 @@ class CollageDraft(private val folder: File, private val io: CoroutineDispatcher
         val shape: CollageShape,
         val gap: Int,
         val corner: Int,
-        val color: Int
+        val color: Fill
     )
 
     private val json = Json { ignoreUnknownKeys = true }

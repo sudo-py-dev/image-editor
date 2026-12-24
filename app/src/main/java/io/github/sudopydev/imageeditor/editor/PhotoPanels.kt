@@ -26,12 +26,10 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import io.github.sudopydev.imageeditor.R
 import io.github.sudopydev.imageeditor.edit.Background
-import io.github.sudopydev.imageeditor.edit.Frame
 import io.github.sudopydev.imageeditor.edit.FrameStyle
 import io.github.sudopydev.imageeditor.edit.PhotoFilter
 import io.github.sudopydev.imageeditor.edit.RetouchTool
 import io.github.sudopydev.imageeditor.ui.AppChip
-import io.github.sudopydev.imageeditor.ui.ColorRow
 import io.github.sudopydev.imageeditor.ui.ControlShape
 import io.github.sudopydev.imageeditor.ui.EvenRow
 import io.github.sudopydev.imageeditor.ui.ToolButton
@@ -132,7 +130,7 @@ fun CutoutPanel(state: EditorState, model: EditorViewModel, onPickBackground: ()
             ValueSlider(stringResource(R.string.strength), cutout.blur, 0..100, change, model::done)
         }
 
-        cutout.background == Background.COLOR -> ColorRow(cutout.color) { model.background(Background.COLOR, it) }
+        cutout.background == Background.COLOR -> EditorColors(state, model)
 
         else -> Hint(R.string.hint_cutout)
     }
@@ -164,11 +162,12 @@ private fun MaskChip(name: Int, brush: MaskBrush, now: MaskBrush?, model: Editor
     AppChip(stringResource(name), brush == now, { model.tools { it.copy(maskBrush = if (brush == now) null else brush) } })
 
 @Composable
-fun FramePanel(frame: Frame, model: EditorViewModel) {
+fun FramePanel(state: EditorState, model: EditorViewModel) {
+    val frame = state.edit.frame
     if (frame.style != FrameStyle.NONE) {
         val change = { value: Int -> model.live { it.copy(frame = it.frame.copy(size = value)) } }
         ValueSlider(stringResource(R.string.size), frame.size, 0..100, change, model::done)
-        ColorRow(frame.color) { color -> model.step { it.copy(frame = it.frame.copy(color = color)) } }
+        EditorColors(state, model)
     }
     ToolRow {
         items(FrameStyle.entries) { style ->

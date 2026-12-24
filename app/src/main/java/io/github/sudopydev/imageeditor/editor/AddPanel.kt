@@ -16,7 +16,6 @@ import io.github.sudopydev.imageeditor.edit.ShapeLayer
 import io.github.sudopydev.imageeditor.edit.StickerLayer
 import io.github.sudopydev.imageeditor.edit.TextLayer
 import io.github.sudopydev.imageeditor.ui.AppChip
-import io.github.sudopydev.imageeditor.ui.ColorRow
 import io.github.sudopydev.imageeditor.ui.EvenRow
 import io.github.sudopydev.imageeditor.ui.ToolButton
 import io.github.sudopydev.imageeditor.ui.ToolRow
@@ -29,9 +28,9 @@ fun AddPanel(state: EditorState, model: EditorViewModel, onPickPhoto: () -> Unit
     var asking by rememberSaveable { mutableStateOf<Asking?>(null) } // why: Compose state
     val selected = state.edit.layer(state.tools.selected) as? PlacedLayer
     when {
-        state.tools.drawing -> DrawPanel(state.tools, model)
+        state.tools.drawing -> DrawPanel(state, model)
 
-        selected != null -> LayerPanel(selected, state.tools.layerPart, model)
+        selected != null -> LayerPanel(selected, state, model)
 
         else -> {
             if (asking == Asking.SHAPE) {
@@ -74,12 +73,13 @@ fun AddPanel(state: EditorState, model: EditorViewModel, onPickPhoto: () -> Unit
 }
 
 @Composable
-private fun DrawPanel(tools: Tools, model: EditorViewModel) {
+private fun DrawPanel(state: EditorState, model: EditorViewModel) {
+    val tools = state.tools
     if (tools.erasing) {
         Hint(R.string.hint_eraser)
     } else {
         ValueSlider(stringResource(R.string.size), tools.penWidth, 1..100, { size -> model.tools { it.copy(penWidth = size) } }, {})
-        ColorRow(tools.penColor) { color -> model.tools { it.copy(penColor = color) } }
+        EditorColors(state, model)
     }
     val pens = Pen.entries.map { pen ->
         @Composable { modifier: Modifier ->

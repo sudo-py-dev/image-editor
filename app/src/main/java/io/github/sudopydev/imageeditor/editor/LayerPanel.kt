@@ -3,8 +3,6 @@ package io.github.sudopydev.imageeditor.editor
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.items
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.res.stringResource
 import io.github.sudopydev.imageeditor.R
 import io.github.sudopydev.imageeditor.edit.PhotoLayer
@@ -15,7 +13,6 @@ import io.github.sudopydev.imageeditor.edit.TextFont
 import io.github.sudopydev.imageeditor.edit.TextLayer
 import io.github.sudopydev.imageeditor.edit.TextLook
 import io.github.sudopydev.imageeditor.ui.AppChip
-import io.github.sudopydev.imageeditor.ui.ColorRow
 import io.github.sudopydev.imageeditor.ui.Segments
 import io.github.sudopydev.imageeditor.ui.ToolButton
 import io.github.sudopydev.imageeditor.ui.ToolRow
@@ -26,30 +23,29 @@ import kotlin.math.roundToInt
 
 /** One group of choices at a time. Everything fingers do on the photo is also here, for TalkBack or a keyboard. */
 @Composable
-fun LayerPanel(layer: PlacedLayer, chosen: LayerPart, model: EditorViewModel) {
+fun LayerPanel(layer: PlacedLayer, state: EditorState, model: EditorViewModel) {
     val change = { new: PlacedLayer -> model.step { it.withLayer(new) } }
     val parts = when (layer) {
         is TextLayer -> LayerPart.entries
         is ShapeLayer -> listOf(LayerPart.COLOR, LayerPart.SIZE)
         is PhotoLayer, is StickerLayer -> listOf(LayerPart.SIZE)
     }
-    val part = chosen.takeIf { it in parts } ?: parts.first()
+    val part = state.tools.layerPart.takeIf { it in parts } ?: parts.first()
     when (part) {
-        LayerPart.COLOR -> Colors(layer, change)
+        LayerPart.COLOR -> {
+            EditorColors(state, model)
+            if (layer is ShapeLayer) {
+                ToolRow { item { AppChip(stringResource(R.string.fill), layer.filled, { change(layer.copy(filled = !layer.filled)) }) } }
+            }
+        }
+
         LayerPart.STYLE -> if (layer is TextLayer) Styles(layer, change)
+
         LayerPart.FONT -> if (layer is TextLayer) Fonts(layer, change)
+
         LayerPart.SIZE -> Sizes(layer, model, change)
     }
     if (parts.size > 1) Segments(parts, part, { stringResource(it.label) }) { new -> model.tools { it.copy(layerPart = new) } }
-}
-
-@Composable
-private fun Colors(layer: PlacedLayer, change: (PlacedLayer) -> Unit) {
-    if (layer is TextLayer) ColorRow(layer.color) { change(layer.copy(color = it)) }
-    if (layer is ShapeLayer) {
-        ColorRow(layer.color) { change(layer.copy(color = it)) }
-        ToolRow { item { AppChip(stringResource(R.string.fill), layer.filled, { change(layer.copy(filled = !layer.filled)) }) } }
-    }
 }
 
 @Composable

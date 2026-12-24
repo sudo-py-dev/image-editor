@@ -1,5 +1,6 @@
 package io.github.sudopydev.imageeditor.editor
 
+import android.graphics.Bitmap
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Box
@@ -8,7 +9,10 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshots.SnapshotStateList
 import androidx.compose.runtime.toMutableStateList
 import androidx.compose.ui.Modifier
@@ -22,6 +26,7 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.core.graphics.get
 import io.github.sudopydev.imageeditor.R
 import io.github.sudopydev.imageeditor.edit.CropBox
 import io.github.sudopydev.imageeditor.edit.CropHandle
@@ -29,12 +34,16 @@ import io.github.sudopydev.imageeditor.edit.PlacedLayer
 import io.github.sudopydev.imageeditor.edit.Spot
 import io.github.sudopydev.imageeditor.edit.dragged
 import io.github.sudopydev.imageeditor.image.LayerPainter
+import io.github.sudopydev.imageeditor.ui.OPAQUE
+import io.github.sudopydev.imageeditor.ui.knob
 import io.github.sudopydev.imageeditor.ui.theme.Fade
 import io.github.sudopydev.imageeditor.ui.theme.Space
 
 /** What the stage tells the editor. */
 class StageEvents(
     val onPaint: (List<Spot>) -> Unit,
+    val onPick: (Int) -> Unit,
+    val onPicked: () -> Unit,
     val onSelect: (Long?) -> Unit,
     val onDelete: (PlacedLayer) -> Unit,
     val onEditText: () -> Unit,
@@ -75,17 +84,16 @@ fun Stage(state: EditorState, painter: LayerPainter, events: StageEvents, modifi
             if (state.compared != null) return@Canvas
             if (cropping) return@Canvas cropOverlay(state.edit.geometry.crop, box, shade)
             layersAndFrame(state.edit, painter, box)
-            selected?.let { selection(it, painter, box, accent) }
+            if (!state.tools.picks) selected?.let { selection(it, painter, box, accent) }
             state.tools.cloneFrom?.takeIf { state.tools.tab == Tab.RETOUCH }?.let {
                 val photo = state.photo ?: return@let
                 cross(onPicture(it, state.edit, photo), box)
             }
-            val pen = state.tools.drawing && !state.tools.erasing && state.tools.tab == Tab.ADD
-            val width = if (pen) state.tools.penLine else state.tools.brushRadius * 2
-            val color = if (pen) Color(state.tools.penColor) else accent.copy(alpha = Fade.BRUSH)
-            paintedLine(line, width * box.minDimension, color, box)
+            paintedLine(line, state.tools, accent.copy(alpha = Fade.BRUSH), painter, box)
+            hands.pickedAt?.let { (at, color) -> knob(at - Offset(0f, 2 * reach), Color(color), reach) }
         }
-        if (selected != null && picture != null && state.compared == null) LayerHandles(selected, view, painter, events)
+        val free = state.compared == null && !state.tools.picks // The finger takes a color now, also where a button was.
+        if (selected != null && picture != null && free) LayerHandles(selected, view, painter, events)
     }
 }
 
@@ -97,12 +105,16 @@ private class StageHands(
 ) : StageActions {
     var state = EditorState() // why: the newest state, set on each drawing
     var events: StageEvents? = null // why: the newest events, set on each drawing
+    var pickedAt by mutableStateOf<Pair<Offset, Int>?>(null) // why: Compose state, the color under the finger
+        private set
     private var handle = CropHandle.MOVE // why: which corner this finger holds
 
     private val selected get() = state.edit.layer(state.tools.selected) as? PlacedLayer
     private val placed get() = state.edit.layers.filterIsInstance<PlacedLayer>()
 
     override fun grab(at: Offset): Grab = when {
+        state.tools.picks -> Grab.PICK
+
         state.tools.paints -> Grab.PAINT
 
         state.tools.tab == Tab.CROP -> handleAt(at, view.box, state.edit.geometry.crop, reach)?.let {
@@ -119,6 +131,12 @@ private class StageHands(
         val box = view.box
         when (grab) {
             Grab.PAINT -> line += view.toPicture(at)
+
+            Grab.PICK -> state.picture?.let {
+                val color = it.colorAt(view.toPicture(at))
+                pickedAt = at to color
+                events?.onPick(color)
+            }
 
             Grab.CROP -> {
                 val photo = state.photo ?: return
@@ -150,10 +168,19 @@ private class StageHands(
         if (grab == Grab.PAINT) {
             events?.onPaint(line.toList())
             line.clear()
+        } else if (grab == Grab.PICK) {
+            pickedAt = null
+            events?.onPicked()
         } else if (grab != Grab.VIEW) {
             events?.onDone()
         }
     }
 
-    override fun cancelPaint() = line.clear()
+    override fun cancelPaint() {
+        line.clear()
+        pickedAt = null
+    }
 }
+
+private fun Bitmap.colorAt(spot: Spot) =
+    this[(spot.x * width).toInt().coerceIn(0, width - 1), (spot.y * height).toInt().coerceIn(0, height - 1)] or OPAQUE

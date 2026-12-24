@@ -7,6 +7,7 @@ import io.github.sudopydev.imageeditor.edit.Background
 import io.github.sudopydev.imageeditor.edit.Cutout
 import io.github.sudopydev.imageeditor.edit.Edit
 import io.github.sudopydev.imageeditor.edit.MaskStroke
+import io.github.sudopydev.imageeditor.edit.Solid
 import io.github.sudopydev.imageeditor.edit.Spot
 import io.github.sudopydev.imageeditor.finder
 import io.github.sudopydev.imageeditor.grey
@@ -53,7 +54,7 @@ class CutoutTest {
     @Test
     fun `a photo with no person says so, and a painted part stays`() = runTest {
         val renderer = Renderer(picture(200, 200) { x, _ -> grey(x) }, finder(), { null })
-        val edit = Edit(cutout = Cutout(Background.COLOR, Color.RED))
+        val edit = Edit(cutout = Cutout(Background.COLOR, Solid(Color.RED)))
         assertFalse(renderer.hasSubject(edit))
         val painted = edit.copy(cutout = edit.cutout.copy(strokes = listOf(MaskStroke(listOf(Spot(0.5f, 0.5f)), 0.2f, keep = true))))
         val result = renderer.preview(painted)

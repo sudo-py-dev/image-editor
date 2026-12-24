@@ -11,6 +11,7 @@ import io.github.sudopydev.imageeditor.crash.CrashLog
 import io.github.sudopydev.imageeditor.crash.guard
 import io.github.sudopydev.imageeditor.edit.PixelSize
 import io.github.sudopydev.imageeditor.files.EditStore
+import io.github.sudopydev.imageeditor.ui.Mixer
 import java.io.File
 import java.io.IOException
 import java.io.InputStream
@@ -31,6 +32,8 @@ data class CollageState(
     val selected: Int? = null,
     val busy: Boolean = false,
     val message: Int? = null,
+    /** Null when the ready colors are enough. */
+    val mixer: Mixer? = null,
     /** The finished collage as a new edit, to be opened in the editor. */
     val made: String? = null
 )
@@ -71,6 +74,8 @@ class CollageViewModel(
     }
 
     fun change(change: (Collage) -> Collage) = _state.update { it.copy(collage = change(it.collage)) }
+
+    fun mix(mixer: Mixer?) = _state.update { it.copy(mixer = mixer) }
 
     /** The first press chooses a photo, a press on another one swaps the two. */
     fun press(at: Int) = _state.update {

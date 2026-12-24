@@ -1,11 +1,13 @@
 package io.github.sudopydev.imageeditor.ui
 
 import androidx.annotation.DrawableRes
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
@@ -28,11 +30,16 @@ val SmallShape = RoundedCornerShape(Corner.small)
 
 @Composable
 fun AppButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifier, @DrawableRes icon: Int? = null, enabled: Boolean = true) =
-    Button(onClick, modifier, enabled = enabled, shape = ControlShape) { ButtonContent(text, icon) }
+    Button(onClick, modifier, enabled = enabled, shape = ControlShape, contentPadding = paddingFor(icon)) { ButtonContent(text, icon) }
 
 @Composable
 fun SoftButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifier, @DrawableRes icon: Int? = null, enabled: Boolean = true) =
-    FilledTonalButton(onClick, modifier, enabled = enabled, shape = ControlShape) { ButtonContent(text, icon) }
+    FilledTonalButton(onClick, modifier, enabled = enabled, shape = ControlShape, contentPadding = paddingFor(icon)) {
+        ButtonContent(text, icon)
+    }
+
+/** An icon takes room from the text, so the edges give some back. */
+private fun paddingFor(icon: Int?) = if (icon == null) ButtonDefaults.ContentPadding else PaddingValues(Space.m, Space.s)
 
 @Composable
 private fun ButtonContent(text: String, icon: Int?) {

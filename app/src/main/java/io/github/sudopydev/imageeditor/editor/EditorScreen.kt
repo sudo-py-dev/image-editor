@@ -21,12 +21,14 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.Dp
 import io.github.sudopydev.imageeditor.R
 import io.github.sudopydev.imageeditor.edit.TextLayer
 import io.github.sudopydev.imageeditor.settings.Settings
 import io.github.sudopydev.imageeditor.ui.Message
+import io.github.sudopydev.imageeditor.ui.theme.Part
 import io.github.sudopydev.imageeditor.ui.theme.Size
 
 @Composable
@@ -44,7 +46,8 @@ fun EditorScreen(
     BackHandler(state.tools.tab != null) { model.close(keep = true) }
     Surface(Modifier.fillMaxSize()) {
         BoxWithConstraints(Modifier.safeDrawingPadding()) {
-            val wide = maxWidth > maxHeight
+            // The keyboard makes the space lower, but it does not turn the phone.
+            val wide = LocalWindowInfo.current.containerSize.run { width > height }
             val sidePanel = minOf(Size.sidePanel, maxWidth / 2)
             val tall = maxHeight
             if (state.failed) {
@@ -77,7 +80,7 @@ fun EditorScreen(
                 Column(Modifier.fillMaxSize()) {
                     bar()
                     stage(Modifier.weight(1f))
-                    panel(Modifier.fillMaxWidth(), tall / 2)
+                    panel(Modifier.fillMaxWidth(), tall * if (state.tools.mixer == null) Part.PANEL else Part.MIXER)
                 }
             }
         }
@@ -99,6 +102,11 @@ fun EditorScreen(
 
 private fun stageEvents(model: EditorViewModel, onEditText: () -> Unit) = StageEvents(
     onPaint = model::paint,
+    onPick = model::pick,
+    onPicked = {
+        model.done()
+        model.tools { it.copy(mixer = it.mixer?.copy(picking = false)) }
+    },
     onSelect = model::select,
     onDelete = { layer -> model.step { it.copy(layers = it.layers.filter { other -> other.id != layer.id }) } },
     onEditText = onEditText,

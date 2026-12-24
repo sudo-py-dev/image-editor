@@ -165,7 +165,7 @@ class EditorViewModel(private val id: String, private val needs: EditorNeeds, fi
     fun tools(change: (Tools) -> Tools) = _state.update { it.copy(tools = change(it.tools)) }
 
     fun open(tab: Tab, selected: Long? = null) {
-        _state.update { it.copy(start = it.edit, tools = it.tools.copy(tab = tab, selected = selected)) }
+        _state.update { it.copy(start = it.edit, tools = it.tools.copy(tab = tab, selected = selected, mixer = null)) }
         if (tab == Tab.FILTERS) act("filters") { showFilters() }
     }
 
@@ -180,8 +180,17 @@ class EditorViewModel(private val id: String, private val needs: EditorNeeds, fi
             _events.trySend(EditorEvent.Cancelled(made))
         }
         _state.update {
-            val tools = it.tools.copy(tab = null, selected = null, drawing = false, erasing = false, maskBrush = null, cloneFrom = null)
-            it.copy(start = null, tools = tools)
+            val now = it.tools
+            val calm = now.copy(
+                tab = null,
+                selected = null,
+                drawing = false,
+                erasing = false,
+                maskBrush = null,
+                cloneFrom = null,
+                mixer = null
+            )
+            it.copy(start = null, tools = calm)
         }
     }
 
@@ -189,7 +198,7 @@ class EditorViewModel(private val id: String, private val needs: EditorNeeds, fi
     fun select(id: Long?) {
         when (_state.value.tools.tab) {
             null -> if (id != null) open(Tab.ADD, id)
-            Tab.ADD -> tools { it.copy(selected = id) }
+            Tab.ADD -> tools { it.copy(selected = id, mixer = null) }
             else -> Unit
         }
     }
@@ -219,9 +228,9 @@ class EditorViewModel(private val id: String, private val needs: EditorNeeds, fi
     }
 
     /** Looks for a person the first time. When there is none, the person paints what stays. */
-    fun background(background: Background, color: Int? = null) = act("cutout") {
+    fun background(background: Background) = act("cutout") {
         val first = history.value.now.cutout.background == Background.ORIGINAL
-        step { it.copy(cutout = it.cutout.copy(background = background, color = color ?: it.cutout.color)) }
+        step { it.copy(cutout = it.cutout.copy(background = background)) }
         if (background == Background.ORIGINAL) {
             tools { it.copy(maskBrush = null) }
         } else if (first && !renderer.await().hasSubject(history.value.now)) {

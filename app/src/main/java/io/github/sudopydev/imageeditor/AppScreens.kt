@@ -173,6 +173,7 @@ private fun CollageRoute(app: ImageEditorApp, shared: List<Uri>, onSharedOpened:
             onRemove = model::removeSelected,
             onPress = model::press,
             onChange = model::change,
+            onMixer = model::mix,
             onMake = { model.make() },
             onBack = onBack
         )

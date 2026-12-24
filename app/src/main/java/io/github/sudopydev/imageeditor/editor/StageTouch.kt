@@ -11,7 +11,7 @@ import androidx.compose.ui.input.pointer.PointerInputScope
 import androidx.compose.ui.input.pointer.positionChange
 
 /** What a finger took hold of. */
-enum class Grab { PAINT, LAYER, CROP, VIEW }
+enum class Grab { PAINT, PICK, LAYER, CROP, VIEW }
 
 interface StageActions {
     fun grab(at: Offset): Grab
@@ -32,16 +32,17 @@ interface StageActions {
 suspend fun PointerInputScope.stageTouch(actions: () -> StageActions) = awaitEachGesture {
     val down = awaitFirstDown()
     val grab = actions().grab(down.position)
-    if (grab == Grab.PAINT) actions().drag(grab, down.position, Offset.Zero)
+    val atOnce = grab == Grab.PAINT || grab == Grab.PICK
+    if (atOnce) actions().drag(grab, down.position, Offset.Zero)
     var travelled = Offset.Zero // why: adds up while the finger moves
-    var moving = grab == Grab.PAINT // why: turns on once the finger really moves
+    var moving = atOnce // why: turns on once the finger really moves
     var pinched = false // why: turns on with the second finger
     while (true) {
         val event = awaitPointerEvent()
         val pressed = event.changes.filter { it.pressed }
         if (pressed.isEmpty()) break
         if (pressed.size > 1) {
-            if (!pinched && grab == Grab.PAINT) actions().cancelPaint()
+            if (!pinched && atOnce) actions().cancelPaint()
             pinched = true
             actions().pinch(grab, event.calculateCentroid(), event.calculatePan(), event.calculateZoom(), event.calculateRotation())
         } else if (!pinched) {
@@ -55,7 +56,7 @@ suspend fun PointerInputScope.stageTouch(actions: () -> StageActions) = awaitEac
     }
     when {
         !pinched && !moving -> actions().tap(down.position)
-        pinched && grab == Grab.PAINT -> Unit
+        pinched && atOnce -> Unit
         else -> actions().end(grab)
     }
 }

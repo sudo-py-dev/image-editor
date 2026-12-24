@@ -29,7 +29,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -38,6 +37,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.DpSize
+import io.github.sudopydev.imageeditor.edit.Fill
 import io.github.sudopydev.imageeditor.ui.theme.Fade
 import io.github.sudopydev.imageeditor.ui.theme.Size
 import io.github.sudopydev.imageeditor.ui.theme.Space
@@ -124,7 +124,7 @@ private fun PlainSlider(label: String, value: Int, range: IntRange, onChange: (I
 }
 
 @Composable
-fun Swatch(color: Color, name: String, selected: Boolean, onClick: () -> Unit) {
+fun Swatch(fill: Fill, name: String, selected: Boolean, onClick: () -> Unit) {
     val ring = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant
     Box(
         Modifier.size(Size.touchMin).clip(CircleShape).selectable(selected, role = Role.RadioButton, onClick = onClick)
@@ -132,6 +132,6 @@ fun Swatch(color: Color, name: String, selected: Boolean, onClick: () -> Unit) {
         contentAlignment = Alignment.Center
     ) {
         Box(Modifier.size(Size.swatch + Space.s).border(if (selected) Stroke.normal else Stroke.thin, ring, CircleShape))
-        Box(Modifier.size(Size.swatch).background(color, CircleShape))
+        Box(Modifier.size(Size.swatch).background(remember(fill) { fill.brush() }, CircleShape))
     }
 }

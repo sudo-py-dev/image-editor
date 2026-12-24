@@ -80,7 +80,7 @@ enum class Background { ORIGINAL, NONE, BLUR, COLOR, PHOTO }
 @Serializable
 data class Cutout(
     val background: Background = Background.ORIGINAL,
-    val color: Int = 0xFFFFFFFF.toInt(),
+    val color: Fill = WHITE,
     val photo: String? = null,
     val blur: Int = 50,
     val strokes: List<MaskStroke> = emptyList()
@@ -92,4 +92,4 @@ data class MaskStroke(val spots: List<Spot>, val radius: Float, val keep: Boolea
 enum class FrameStyle { NONE, LINE, ROUNDED, POLAROID, FILM, DOUBLE }
 
 @Serializable
-data class Frame(val style: FrameStyle = FrameStyle.NONE, val color: Int = 0xFFFFFFFF.toInt(), val size: Int = 40)
+data class Frame(val style: FrameStyle = FrameStyle.NONE, val color: Fill = WHITE, val size: Int = 40)

@@ -6,13 +6,16 @@ import io.github.sudopydev.imageeditor.edit.Channel
 import io.github.sudopydev.imageeditor.edit.ColorRange
 import io.github.sudopydev.imageeditor.edit.CropShape
 import io.github.sudopydev.imageeditor.edit.Edit
+import io.github.sudopydev.imageeditor.edit.Fill
 import io.github.sudopydev.imageeditor.edit.Pen
 import io.github.sudopydev.imageeditor.edit.PhotoFilter
 import io.github.sudopydev.imageeditor.edit.PixelSize
 import io.github.sudopydev.imageeditor.edit.RetouchTool
+import io.github.sudopydev.imageeditor.edit.Solid
 import io.github.sudopydev.imageeditor.edit.Spot
 import io.github.sudopydev.imageeditor.edit.Tone
 import io.github.sudopydev.imageeditor.files.FileType
+import io.github.sudopydev.imageeditor.ui.Mixer
 import java.io.File
 
 enum class Tab { CROP, ADJUST, FILTERS, RETOUCH, CUTOUT, ADD, FRAME }
@@ -44,13 +47,18 @@ data class Tools(
     val erasing: Boolean = false,
     val pen: Pen = Pen.PEN,
     val penWidth: Int = 15,
-    val penColor: Int = 0xFFE53935.toInt(),
+    val penColor: Fill = Solid(0xFFE53935.toInt()),
     val selected: Long? = null,
-    val layerPart: LayerPart = LayerPart.COLOR
+    val layerPart: LayerPart = LayerPart.COLOR,
+    /** Null when the ready colors are enough. */
+    val mixer: Mixer? = null
 ) {
     /** Part of the shorter side of the picture. */
     val brushRadius get() = 0.004f + brush / 100f * 0.12f
     val penLine get() = 0.002f + penWidth / 100f * 0.08f
+
+    /** Does a touch on the photo take its color now? */
+    val picks get() = mixer?.picking == true
 
     /** Does one finger paint now, instead of moving things? */
     val paints

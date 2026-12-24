@@ -6,7 +6,13 @@ import android.graphics.Matrix
 import android.graphics.Paint
 import android.graphics.Path
 import android.graphics.RectF
+import androidx.core.graphics.createBitmap
+import androidx.core.graphics.get
 import androidx.core.graphics.withClip
+import io.github.sudopydev.imageeditor.edit.Fill
+import io.github.sudopydev.imageeditor.edit.WHITE
+import io.github.sudopydev.imageeditor.image.fillWith
+import io.github.sudopydev.imageeditor.ui.OPAQUE
 
 const val FEWEST_PHOTOS = 2
 const val MOST_PHOTOS = 9
@@ -32,7 +38,7 @@ data class Collage(
     val shape: CollageShape = CollageShape.SQUARE,
     val gap: Int = 20,
     val corner: Int = 10,
-    val color: Int = 0xFFFFFFFF.toInt()
+    val color: Fill = WHITE
 ) {
     val cells: List<RectF> get() = layoutsFor(photos.size).let { it[layout.coerceIn(0, it.lastIndex)] }
 
@@ -68,7 +74,7 @@ fun layoutsFor(count: Int): List<List<RectF>> = ROWS.getValue(count.coerceIn(FEW
 
 /** The same drawing for the screen and for the finished picture. */
 fun drawCollage(canvas: Canvas, collage: Collage, width: Float, height: Float) {
-    canvas.drawColor(collage.color)
+    canvas.drawPaint(Paint().apply { fillWith(collage.color, RectF(0f, 0f, width, height)) })
     val gap = collage.gap / 100f * minOf(width, height) * 0.08f
     val round = collage.corner / 100f * minOf(width, height) * 0.16f
     collage.photos.zip(collage.cells).forEach { (photo, cell) ->
@@ -77,6 +83,14 @@ fun drawCollage(canvas: Canvas, collage: Collage, width: Float, height: Float) {
             drawBitmap(photo.picture, filling(photo, box), Paint(Paint.FILTER_BITMAP_FLAG))
         }
     }
+}
+
+/** The color at one place of the finished picture. */
+fun Collage.colorAt(x: Float, y: Float, width: Float, height: Float): Int {
+    val dot = createBitmap(1, 1)
+    val canvas = Canvas(dot).apply { translate(-x.coerceIn(0f, width - 1), -y.coerceIn(0f, height - 1)) }
+    drawCollage(canvas, this, width, height)
+    return dot[0, 0] or OPAQUE
 }
 
 fun placeOf(cell: RectF, gap: Float, width: Float, height: Float): RectF {

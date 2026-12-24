@@ -55,6 +55,13 @@ class CollageTest {
         assertEquals(Color.BLUE, swapped[50, 100])
     }
 
+    @Test
+    fun `a color can be taken from any place of a collage`() {
+        val collage = Collage(listOf(Color.RED, Color.BLUE).map { color -> CollagePhoto(picture(30, 90) { _, _ -> color }) }, gap = 50)
+        val seen = listOf(50f, 100f, 150f, 900f).map { collage.colorAt(it, 100f, 200f, 200f) }
+        assertEquals(listOf(Color.RED, Color.WHITE, Color.BLUE, Color.WHITE), seen)
+    }
+
     @OptIn(ExperimentalCoroutinesApi::class)
     @Test
     fun `broken photos are left out, and the finished collage is a new edit`() {

@@ -35,10 +35,21 @@ object Size {
     val thumbHeight = 84.dp
     val card = 132.dp
     val curve = 168.dp
+    val colorSquare = 156.dp
+    val colorSquareLow = 88.dp
+    val lowScreen = 640.dp
+    val colorBar = 20.dp
+    val gradientBar = 36.dp
     val logo = 96.dp
     val sticker = 56.dp
     val stickerSheet = 360.dp
     val dot = 6.dp
+}
+
+/** How much of the screen a panel may take. The photo has the rest. */
+object Part {
+    const val PANEL = 0.5f
+    const val MIXER = 0.58f
 }
 
 object Stroke {

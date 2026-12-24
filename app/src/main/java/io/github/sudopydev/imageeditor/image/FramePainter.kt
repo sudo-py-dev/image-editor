@@ -12,7 +12,7 @@ fun drawFrame(canvas: Canvas, frame: Frame, width: Float, height: Float) {
     if (frame.style == FrameStyle.NONE) return
     val thick = minOf(width, height) * (0.01f + frame.size / 100f * 0.11f)
     val inner = RectF(thick, thick, width - thick, height - thick)
-    val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = frame.color }
+    val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply { fillWith(frame.color, RectF(0f, 0f, width, height)) }
     val hole = Path().apply {
         when (frame.style) {
             FrameStyle.POLAROID -> addRect(RectF(thick, thick, width - thick, height - thick * 3.2f), Path.Direction.CW)

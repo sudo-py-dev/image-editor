@@ -9,7 +9,13 @@ import io.github.sudopydev.imageeditor.MainThread
 import io.github.sudopydev.imageeditor.R
 import io.github.sudopydev.imageeditor.crash.CrashLog
 import io.github.sudopydev.imageeditor.edit.Background
+import io.github.sudopydev.imageeditor.edit.ColorStop
+import io.github.sudopydev.imageeditor.edit.DrawLayer
+import io.github.sudopydev.imageeditor.edit.Frame
+import io.github.sudopydev.imageeditor.edit.FrameStyle
+import io.github.sudopydev.imageeditor.edit.Gradient
 import io.github.sudopydev.imageeditor.edit.PhotoLayer
+import io.github.sudopydev.imageeditor.edit.Solid
 import io.github.sudopydev.imageeditor.edit.Spot
 import io.github.sudopydev.imageeditor.edit.TextLayer
 import io.github.sudopydev.imageeditor.edit.Tone
@@ -19,6 +25,7 @@ import io.github.sudopydev.imageeditor.finder
 import io.github.sudopydev.imageeditor.person
 import io.github.sudopydev.imageeditor.resource
 import io.github.sudopydev.imageeditor.settings.Settings
+import io.github.sudopydev.imageeditor.ui.Mixer
 import java.io.File
 import java.io.InputStream
 import java.time.LocalDateTime
@@ -240,5 +247,40 @@ class EditorViewModelTest {
         advanceUntilIdle()
         assertNull(editor.state.value.first)
         assertNotNull(editor.state.value.picture)
+    }
+
+    @Test
+    fun `a color goes to what the open tool works with, and moving a finger is one step`() = test {
+        val editor = editor()
+        editor.open(Tab.ADD)
+        editor.addLayer { TextLayer(it, "Hello") }
+        advanceUntilIdle()
+        val before = editor.state.value.edit
+        val gradient = Gradient(listOf(ColorStop(0f, Color.RED), ColorStop(1f, Color.BLUE)))
+        for (angle in 0..90) editor.fillWith(gradient.copy(angle = angle))
+        editor.done()
+        assertEquals(gradient.copy(angle = 90), editor.state.value.fill)
+        editor.undo()
+        assertEquals(before, editor.state.value.edit)
+        editor.tools { it.copy(selected = null, drawing = true) }
+        editor.fillWith(gradient)
+        editor.paint(listOf(Spot(0.1f, 0.1f), Spot(0.9f, 0.9f)))
+        assertEquals(gradient, (editor.state.value.edit.layers.last() as DrawLayer).color)
+        editor.open(Tab.CROP)
+        assertNull(editor.state.value.fill)
+    }
+
+    @Test
+    fun `a color from the photo goes to the open dot of a gradient, or is the whole color`() = test {
+        val editor = editor()
+        editor.open(Tab.FRAME)
+        editor.step { it.copy(frame = Frame(FrameStyle.LINE)) }
+        editor.tools { it.copy(mixer = Mixer(picking = true)) }
+        editor.pick(Color.GREEN)
+        assertEquals(Solid(Color.GREEN), editor.state.value.fill)
+        editor.fillWith(Gradient(listOf(ColorStop(0f, Color.RED), ColorStop(1f, Color.BLUE))))
+        editor.tools { it.copy(mixer = Mixer(dot = 1, dotOpen = true, picking = true)) }
+        editor.pick(Color.GREEN)
+        assertEquals(listOf(Color.RED, Color.GREEN), (editor.state.value.fill as Gradient).stops.map { it.color })
     }
 }

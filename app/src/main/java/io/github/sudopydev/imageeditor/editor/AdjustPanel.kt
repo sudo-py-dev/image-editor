@@ -9,11 +9,13 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.res.stringResource
 import io.github.sudopydev.imageeditor.R
 import io.github.sudopydev.imageeditor.edit.Channel
 import io.github.sudopydev.imageeditor.edit.ColorRange
 import io.github.sudopydev.imageeditor.edit.ColorShift
+import io.github.sudopydev.imageeditor.edit.Solid
 import io.github.sudopydev.imageeditor.edit.Tone
 import io.github.sudopydev.imageeditor.ui.AppChip
 import io.github.sudopydev.imageeditor.ui.AppIconButton
@@ -115,7 +117,7 @@ private fun Colors(state: EditorState, model: EditorViewModel) {
     }
     ToolRow {
         items(ColorRange.entries) { choice ->
-            Swatch(Color.hsv(choice.hue, 0.75f, 0.9f), stringResource(choice.label), choice == range) {
+            Swatch(Solid(Color.hsv(choice.hue, 0.75f, 0.9f).toArgb()), stringResource(choice.label), choice == range) {
                 model.tools { it.copy(range = choice) }
             }
         }

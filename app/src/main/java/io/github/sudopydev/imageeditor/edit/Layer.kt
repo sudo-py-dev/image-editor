@@ -39,7 +39,7 @@ enum class Pen { PEN, MARKER, NEON }
 
 /** [width] is a part of the picture's shorter side. */
 @Serializable
-data class DrawLayer(override val id: Long, val pen: Pen, val color: Int, val width: Float, val spots: List<Spot>) : Layer
+data class DrawLayer(override val id: Long, val pen: Pen, val color: Fill, val width: Float, val spots: List<Spot>) : Layer
 
 enum class TextFont { SANS, SERIF, MONO, CONDENSED, SCRIPT }
 
@@ -49,7 +49,7 @@ enum class TextLook { PLAIN, OUTLINE, SHADOW, BOX }
 data class TextLayer(
     override val id: Long,
     val text: String,
-    val color: Int = 0xFFFFFFFF.toInt(),
+    val color: Fill = WHITE,
     val font: TextFont = TextFont.SANS,
     val look: TextLook = TextLook.SHADOW,
     val bold: Boolean = true,
@@ -74,7 +74,7 @@ enum class ShapeKind { RECTANGLE, CIRCLE, LINE, ARROW, STAR, HEART }
 data class ShapeLayer(
     override val id: Long,
     val kind: ShapeKind,
-    val color: Int = 0xFFFFFFFF.toInt(),
+    val color: Fill = WHITE,
     val filled: Boolean = false,
     override val place: Place = Place(size = 0.35f)
 ) : PlacedLayer {

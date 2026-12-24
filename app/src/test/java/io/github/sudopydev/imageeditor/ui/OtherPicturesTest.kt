@@ -54,7 +54,7 @@ class OtherPicturesTest(look: Look) : Pictures(look) {
         save("home-loading")
     }
 
-    private val collageEvents = CollageEvents({}, {}, {}, {}, {}, {})
+    private val collageEvents = CollageEvents({}, {}, {}, {}, {}, {}, {})
 
     @Test
     fun emptyCollage() {
@@ -66,6 +66,13 @@ class OtherPicturesTest(look: Look) : Pictures(look) {
     fun collage() {
         show { CollageScreen(CollageState(Collage(photos.map(::CollagePhoto)), selected = 1), SnackbarHostState(), collageEvents) }
         save("collage")
+    }
+
+    @Test
+    fun collageGradient() {
+        val collage = Collage(photos.map(::CollagePhoto), gap = 60, color = READY_GRADIENTS[5].second)
+        show { CollageScreen(CollageState(collage, mixer = Mixer()), SnackbarHostState(), collageEvents) }
+        save("collage-gradient")
     }
 
     @Test

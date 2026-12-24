@@ -1,7 +1,6 @@
 package io.github.sudopydev.imageeditor.editor
 
 import android.graphics.Bitmap
-import android.graphics.Paint
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
@@ -16,15 +15,18 @@ import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
 import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.nativeCanvas
+import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
 import io.github.sudopydev.imageeditor.edit.CropBox
+import io.github.sudopydev.imageeditor.edit.DrawLayer
 import io.github.sudopydev.imageeditor.edit.Edit
+import io.github.sudopydev.imageeditor.edit.Pen
 import io.github.sudopydev.imageeditor.edit.PlacedLayer
+import io.github.sudopydev.imageeditor.edit.Solid
 import io.github.sudopydev.imageeditor.edit.Spot
 import io.github.sudopydev.imageeditor.image.LayerPainter
 import io.github.sudopydev.imageeditor.image.drawFrame
-import io.github.sudopydev.imageeditor.image.linePath
 import io.github.sudopydev.imageeditor.ui.theme.Fade
 import io.github.sudopydev.imageeditor.ui.theme.Space
 import io.github.sudopydev.imageeditor.ui.theme.Stroke
@@ -74,18 +76,17 @@ fun DrawScope.selection(layer: PlacedLayer, painter: LayerPainter, box: Rect, co
     }
 }
 
-/** The line that the finger paints now. */
-fun DrawScope.paintedLine(spots: List<Spot>, width: Float, color: Color, box: Rect) {
+/** The line that the finger paints now. A pen already draws it as it will be. */
+fun DrawScope.paintedLine(spots: List<Spot>, tools: Tools, mark: Color, painter: LayerPainter, box: Rect) {
     if (spots.isEmpty()) return
-    val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        style = Paint.Style.STROKE
-        strokeCap = Paint.Cap.ROUND
-        strokeJoin = Paint.Join.ROUND
-        strokeWidth = width
-        this.color = android.graphics.Color.argb(color.alpha, color.red, color.green, color.blue)
+    val pen = tools.drawing && !tools.erasing && tools.tab == Tab.ADD
+    val line = if (pen) {
+        DrawLayer(0, tools.pen, tools.penColor, tools.penLine, spots)
+    } else {
+        DrawLayer(0, Pen.PEN, Solid(mark.toArgb()), tools.brushRadius * 2, spots)
     }
     clipRect(box.left, box.top, box.right, box.bottom) {
-        translate(box.left, box.top) { drawIntoCanvas { it.nativeCanvas.drawPath(linePath(spots, box.width, box.height), paint) } }
+        translate(box.left, box.top) { drawIntoCanvas { painter.drawLine(it.nativeCanvas, line, box.width, box.height) } }
     }
 }
 

@@ -12,6 +12,7 @@ import io.github.sudopydev.imageeditor.files.EditStore
 import io.github.sudopydev.imageeditor.image.PersonFinder
 import io.github.sudopydev.imageeditor.settings.Settings
 import io.github.sudopydev.imageeditor.settings.SettingsStore
+import io.github.sudopydev.imageeditor.ui.RecentFills
 import java.io.File
 import java.io.InputStream
 import kotlinx.coroutines.CoroutineScope
@@ -23,6 +24,7 @@ const val REPOSITORY = "https://github.com/sudo-py-dev/image-editor"
 /** The few things that live as long as the app. */
 class ImageEditorApp : Application() {
     val settings by lazy { SettingsStore(preferences(this)) }
+    val recentFills by lazy { RecentFills(preferences(this)) }
     val store by lazy { EditStore(File(filesDir, "edits").apply { mkdirs() }) }
     val collageDraft by lazy { CollageDraft(File(filesDir, "collage")) }
     val crashLog by lazy { crashLogOf(this) }
