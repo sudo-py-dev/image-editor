@@ -1,0 +1,118 @@
+package io.github.sudopydev.imageeditor.files
+
+import android.graphics.Bitmap
+import android.util.AtomicFile
+import io.github.sudopydev.imageeditor.edit.Edit
+import java.io.File
+import java.io.IOException
+import java.io.InputStream
+import java.time.Clock
+import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import kotlinx.serialization.SerializationException
+import kotlinx.serialization.json.Json
+
+class NotAPhoto : IOException("Not a picture")
+
+/** One photo the person works on. [changed] is the time of the last step. */
+data class SavedEdit(val id: String, val thumbnail: File, val changed: Long)
+
+/**
+ * Keeps the last edits in the app's own folder: the untouched photo, the steps, and a small picture.
+ * So closing the app, a crash or an empty battery loses nothing.
+ */
+class EditStore(
+    private val folder: File,
+    private val clock: Clock = Clock.systemUTC(),
+    private val io: CoroutineDispatcher = Dispatchers.IO
+) {
+    private val json = Json { ignoreUnknownKeys = true }
+
+    fun original(id: String) = File(home(id), "original")
+
+    fun photo(id: String, name: String) = File(home(id), File(name).name)
+
+    /** Copies the photo here, because the permission to read a shared one ends soon. */
+    suspend fun create(open: () -> InputStream?): String = withContext(io) {
+        val id = clock.millis().toString()
+        try {
+            copy(open, File(home(id).apply { mkdirs() }, "original"))
+        } catch (e: IOException) {
+            home(id).deleteRecursively()
+            throw e
+        }
+        all().drop(MOST).forEach { home(it.id).deleteRecursively() }
+        id
+    }
+
+    /** Adds a second photo, for a layer or a background, and returns its name. */
+    suspend fun addPhoto(id: String, open: () -> InputStream?): String = withContext(io) {
+        val name = "photo-${clock.millis()}"
+        copy(open, File(home(id), name))
+        name
+    }
+
+    suspend fun save(id: String, edit: Edit, thumbnail: Bitmap?) = withContext(io) {
+        if (!home(id).isDirectory) return@withContext
+        write(File(home(id), STEPS), json.encodeToString(edit).toByteArray())
+        if (thumbnail != null) File(home(id), THUMBNAIL).outputStream().use { thumbnail.compress(Bitmap.CompressFormat.PNG, 100, it) }
+    }
+
+    /** A photo that was opened and never changed has no steps yet. */
+    suspend fun load(id: String): Edit = withContext(io) {
+        val file = File(home(id), STEPS)
+        if (!file.exists()) return@withContext Edit()
+        try {
+            json.decodeFromString<Edit>(AtomicFile(file).readFully().decodeToString())
+        } catch (_: SerializationException) {
+            Edit() // The steps are broken, but the photo is still here to start again.
+        }
+    }
+
+    suspend fun list(): List<SavedEdit> = withContext(io) { all() }
+
+    /** Hidden at once, and really deleted by [emptyTrash], so Undo can bring it back. */
+    suspend fun delete(id: String) = withContext(io) { home(id).renameTo(File(folder, TRASH + id)) }
+
+    suspend fun restore(id: String) = withContext(io) { File(folder, TRASH + id).renameTo(home(id)) }
+
+    suspend fun emptyTrash() = withContext(io) {
+        folder.listFiles().orEmpty().filter { it.name.startsWith(TRASH) }.forEach { it.deleteRecursively() }
+    }
+
+    private fun home(id: String) = File(folder, File(id).name)
+
+    private fun all(): List<SavedEdit> = folder.listFiles().orEmpty()
+        .filter { it.isDirectory && !it.name.startsWith(TRASH) && File(it, "original").exists() }
+        .map { SavedEdit(it.name, File(it, THUMBNAIL), maxOf(File(it, STEPS).lastModified(), File(it, "original").lastModified())) }
+        .sortedByDescending { it.changed }
+
+    private fun copy(open: () -> InputStream?, target: File) {
+        val input = open() ?: throw IOException("Cannot open the picture")
+        input.use { from -> target.outputStream().use { from.copyTo(it) } }
+        if (!isPhoto(target)) {
+            target.delete()
+            throw NotAPhoto()
+        }
+    }
+
+    private fun write(file: File, bytes: ByteArray) {
+        val safe = AtomicFile(file)
+        val out = safe.startWrite()
+        try {
+            out.write(bytes)
+            safe.finishWrite(out)
+        } catch (e: IOException) {
+            safe.failWrite(out)
+            throw e
+        }
+    }
+
+    private companion object {
+        const val MOST = 10
+        const val STEPS = "edit.json"
+        const val THUMBNAIL = "small.png"
+        const val TRASH = "deleted-"
+    }
+}
