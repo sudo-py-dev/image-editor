@@ -6,6 +6,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import io.github.sudopydev.imageeditor.R
 import io.github.sudopydev.imageeditor.edit.Pen
@@ -16,6 +17,7 @@ import io.github.sudopydev.imageeditor.edit.StickerLayer
 import io.github.sudopydev.imageeditor.edit.TextLayer
 import io.github.sudopydev.imageeditor.ui.AppChip
 import io.github.sudopydev.imageeditor.ui.ColorRow
+import io.github.sudopydev.imageeditor.ui.EvenRow
 import io.github.sudopydev.imageeditor.ui.ToolButton
 import io.github.sudopydev.imageeditor.ui.ToolRow
 import io.github.sudopydev.imageeditor.ui.ValueSlider
@@ -29,7 +31,7 @@ fun AddPanel(state: EditorState, model: EditorViewModel, onPickPhoto: () -> Unit
     when {
         state.tools.drawing -> DrawPanel(state.tools, model)
 
-        selected != null -> LayerPanel(selected, model)
+        selected != null -> LayerPanel(selected, state.tools.layerPart, model)
 
         else -> {
             if (asking == Asking.SHAPE) {
@@ -41,16 +43,19 @@ fun AddPanel(state: EditorState, model: EditorViewModel, onPickPhoto: () -> Unit
                         })
                     }
                 }
-            } else {
-                Hint(R.string.hint_add)
             }
-            ToolRow {
-                item { ToolButton(R.drawable.ic_title, stringResource(R.string.text), { asking = Asking.TEXT }) }
-                item { ToolButton(R.drawable.ic_brush, stringResource(R.string.draw), { model.tools { it.copy(drawing = true) } }) }
-                item { ToolButton(R.drawable.ic_mood, stringResource(R.string.stickers), { asking = Asking.STICKER }) }
-                item { ToolButton(R.drawable.ic_shapes, stringResource(R.string.shapes), { asking = Asking.SHAPE }) }
-                item { ToolButton(R.drawable.ic_photo_library, stringResource(R.string.photo), onPickPhoto) }
-            }
+            val choices = listOf(
+                Label(R.string.text, R.drawable.ic_title) to { asking = Asking.TEXT },
+                Label(R.string.draw, R.drawable.ic_brush) to { model.tools { it.copy(drawing = true) } },
+                Label(R.string.stickers, R.drawable.ic_mood) to { asking = Asking.STICKER },
+                Label(R.string.shapes, R.drawable.ic_shapes) to { asking = Asking.SHAPE },
+                Label(R.string.photo, R.drawable.ic_photo_library) to onPickPhoto
+            )
+            EvenRow(
+                choices.map { (label, choose) ->
+                    @Composable { modifier: Modifier -> ToolButton(label.icon, stringResource(label.name), choose, modifier) }
+                }
+            )
         }
     }
     when (asking) {
@@ -76,18 +81,15 @@ private fun DrawPanel(tools: Tools, model: EditorViewModel) {
         ValueSlider(stringResource(R.string.size), tools.penWidth, 1..100, { size -> model.tools { it.copy(penWidth = size) } }, {})
         ColorRow(tools.penColor) { color -> model.tools { it.copy(penColor = color) } }
     }
-    ToolRow {
-        item {
-            ToolButton(R.drawable.ic_check, stringResource(R.string.done), { model.tools { it.copy(drawing = false, erasing = false) } })
-        }
-        items(Pen.entries) { pen ->
-            val label = pen.label
+    val pens = Pen.entries.map { pen ->
+        @Composable { modifier: Modifier ->
             val choose = { model.tools { it.copy(pen = pen, erasing = false) } }
-            ToolButton(label.icon, stringResource(label.name), choose, selected = !tools.erasing && pen == tools.pen)
-        }
-        item {
-            val erase = { model.tools { it.copy(erasing = true) } }
-            ToolButton(R.drawable.ic_ink_eraser, stringResource(R.string.eraser), erase, selected = tools.erasing)
+            ToolButton(pen.label.icon, stringResource(pen.label.name), choose, modifier, !tools.erasing && pen == tools.pen)
         }
     }
+    val eraser = @Composable { modifier: Modifier ->
+        val erase = { model.tools { it.copy(erasing = true) } }
+        ToolButton(R.drawable.ic_ink_eraser, stringResource(R.string.eraser), erase, modifier, tools.erasing)
+    }
+    EvenRow(pens + eraser)
 }

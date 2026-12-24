@@ -5,6 +5,7 @@ import android.graphics.Color
 import android.net.Uri
 import androidx.core.graphics.get
 import androidx.test.core.app.ApplicationProvider
+import io.github.sudopydev.imageeditor.MainThread
 import io.github.sudopydev.imageeditor.R
 import io.github.sudopydev.imageeditor.crash.CrashLog
 import io.github.sudopydev.imageeditor.edit.Background
@@ -27,11 +28,9 @@ import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.runTest
-import kotlinx.coroutines.test.setMain
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
-import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
@@ -44,13 +43,12 @@ class EditorViewModelTest {
     @get:Rule val folder = TemporaryFolder()
 
     private val thread = StandardTestDispatcher()
+
+    @get:Rule val main = MainThread(thread)
     private val scope = TestScope(thread)
     private val log by lazy { CrashLog(File(folder.root, "log")) }
     private val store by lazy { EditStore(folder.newFolder(), io = thread) }
     private var next: () -> InputStream? = { resource("cat.jpg") } // why: a test chooses what the next photo is
-
-    @Before
-    fun setUp() = kotlinx.coroutines.Dispatchers.setMain(thread)
 
     private suspend fun editor(photo: String = "person.png", id: String? = null): EditorViewModel {
         val needs = EditorNeeds(store, log, ::finder, { next() }, CoroutineScope(thread), thread)
@@ -96,6 +94,7 @@ class EditorViewModelTest {
     @Test
     fun `a selected text that was undone is not selected any more`() = test {
         val editor = editor()
+        editor.open(Tab.ADD)
         editor.addLayer { TextLayer(it, "Hi") }
         assertTrue(editor.state.value.tools.selected != null)
         editor.undo()
@@ -128,7 +127,7 @@ class EditorViewModelTest {
     @Test
     fun `with no person the brush is given and the message says why`() = test {
         val editor = editor("rocket.jpg")
-        editor.tools { it.copy(tab = Tab.CUTOUT) }
+        editor.open(Tab.CUTOUT)
         editor.background(Background.NONE)
         assertEquals(EditorEvent.Message(R.string.no_person), editor.events.first())
         assertEquals(MaskBrush.KEEP, editor.state.value.tools.maskBrush)
@@ -137,6 +136,49 @@ class EditorViewModelTest {
         val picture = requireNotNull(editor.state.value.picture)
         assertEquals(255, Color.alpha(picture[picture.width / 2, picture.height / 2]))
         assertEquals(0, Color.alpha(picture[3, 3]))
+    }
+
+    @Test
+    fun `X takes away only what this tool did, and the message can bring it back`() = test {
+        val id = store.create { resource("person.png") }
+        val editor = editor(id = id)
+        editor.step { it.with(Tone.WARMTH, 40) }
+        editor.open(Tab.ADJUST)
+        editor.step { it.with(Tone.CONTRAST, 20) }
+        editor.live { it.with(Tone.TINT, 7) }
+        assertTrue(editor.state.value.changed)
+        editor.close(keep = false)
+        assertEquals(40, editor.state.value.edit.tone(Tone.WARMTH))
+        assertEquals(0, editor.state.value.edit.tone(Tone.CONTRAST))
+        assertEquals(null, editor.state.value.tools.tab)
+        val removed = (editor.events.first() as EditorEvent.Cancelled).removed
+        editor.step { removed }
+        advanceUntilIdle()
+        val again = editor(id = id).state.value.edit
+        assertEquals(listOf(40, 20, 7), listOf(Tone.WARMTH, Tone.CONTRAST, Tone.TINT).map(again::tone))
+    }
+
+    @Test
+    fun `Done keeps the changes, also a slider that is still moving`() = test {
+        val editor = editor()
+        editor.open(Tab.ADJUST)
+        editor.live { it.with(Tone.CONTRAST, 20) }
+        editor.close(keep = true)
+        assertEquals(20, editor.state.value.edit.tone(Tone.CONTRAST))
+        editor.undo()
+        assertEquals(0, editor.state.value.edit.tone(Tone.CONTRAST))
+    }
+
+    @Test
+    fun `a touch on a text opens it from the first page, and does nothing in another tool`() = test {
+        val editor = editor()
+        editor.step { it.copy(layers = listOf(TextLayer(1, "Hi"))) }
+        editor.open(Tab.FILTERS)
+        editor.select(1)
+        assertEquals(null, editor.state.value.tools.selected)
+        editor.close(keep = true)
+        editor.select(1)
+        assertEquals(Tab.ADD to 1L, editor.state.value.tools.run { tab to selected })
     }
 
     @Test

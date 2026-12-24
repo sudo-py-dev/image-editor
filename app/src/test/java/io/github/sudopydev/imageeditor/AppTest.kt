@@ -2,6 +2,7 @@ package io.github.sudopydev.imageeditor
 
 import android.content.Intent
 import android.os.Looper
+import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isEnabled
@@ -36,7 +37,7 @@ class AppTest {
     }
 
     private fun waitFor(what: androidx.compose.ui.test.SemanticsMatcher) {
-        val end = System.currentTimeMillis() + 20_000
+        val end = System.currentTimeMillis() + 30_000
         while (compose.onAllNodes(what).fetchSemanticsNodes().isEmpty()) {
             check(System.currentTimeMillis() < end) { "Not on the screen: ${what.description}" }
             shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(50))
@@ -56,8 +57,11 @@ class AppTest {
             press(R.string.mirror)
             waitFor(hasContentDescription(app.getString(R.string.undo)) and isEnabled())
             screen.recreate()
-            waitFor(ready)
+            waitFor(hasText(app.getString(R.string.done)))
             compose.onNodeWithText(app.getString(R.string.mirror)).assertExists("The open tool was lost")
+            waitFor(hasContentDescription(app.getString(R.string.undo)) and isEnabled())
+            screen.onActivity { it.onBackPressedDispatcher.onBackPressed() }
+            waitFor(ready)
             waitFor(hasContentDescription(app.getString(R.string.undo)) and isEnabled())
             screen.onActivity { it.onBackPressedDispatcher.onBackPressed() }
             waitFor(hasText(app.getString(R.string.recent_edits)))
@@ -70,11 +74,30 @@ class AppTest {
         ActivityScenario.launch<MainActivity>(share("coffee.jpg")).use { screen ->
             waitFor(ready)
             screen.onActivity { it.onBackPressedDispatcher.onBackPressed() }
-            waitFor(hasContentDescription(app.getString(R.string.delete_edit)))
-            compose.onNodeWithContentDescription(app.getString(R.string.delete_edit)).performClick()
+            waitFor(hasContentDescription(app.getString(R.string.more)))
+            compose.onNodeWithContentDescription(app.getString(R.string.more)).performClick()
+            waitFor(hasText(app.getString(R.string.delete_edit)))
+            press(R.string.delete_edit)
             waitFor(hasText(app.getString(R.string.undo)))
             press(R.string.undo)
-            waitFor(hasContentDescription(app.getString(R.string.delete_edit)))
+            waitFor(hasContentDescription(app.getString(R.string.more)))
+        }
+    }
+
+    @Test
+    fun `X in a tool takes its changes away, and Undo in the message brings them back`() {
+        val undo = hasContentDescription(app.getString(R.string.undo)) and isEnabled()
+        ActivityScenario.launch<MainActivity>(share("cat.jpg")).use {
+            waitFor(ready)
+            press(R.string.crop)
+            compose.onAllNodes(undo).assertCountEquals(0)
+            press(R.string.mirror)
+            waitFor(undo)
+            compose.onNodeWithContentDescription(app.getString(R.string.cancel)).performClick()
+            waitFor(hasText(app.getString(R.string.changes_removed)))
+            compose.onAllNodes(undo).assertCountEquals(0)
+            press(R.string.undo)
+            waitFor(undo)
         }
     }
 

@@ -33,6 +33,7 @@ import io.github.sudopydev.imageeditor.edit.RetouchTool
 import io.github.sudopydev.imageeditor.ui.AppChip
 import io.github.sudopydev.imageeditor.ui.ColorRow
 import io.github.sudopydev.imageeditor.ui.ControlShape
+import io.github.sudopydev.imageeditor.ui.EvenRow
 import io.github.sudopydev.imageeditor.ui.ToolButton
 import io.github.sudopydev.imageeditor.ui.ToolRow
 import io.github.sudopydev.imageeditor.ui.ValueSlider
@@ -93,13 +94,14 @@ fun RetouchPanel(tools: Tools, model: EditorViewModel) {
         }
     )
     BrushSize(tools, model)
-    ToolRow {
-        items(RetouchTool.entries) { tool ->
-            val label = tool.label
-            val choose = { model.tools { it.copy(retouch = tool, cloneFrom = null) } }
-            ToolButton(label.icon, stringResource(label.name), choose, selected = tool == tools.retouch)
+    EvenRow(
+        RetouchTool.entries.map { tool ->
+            @Composable { modifier: Modifier ->
+                val choose = { model.tools { it.copy(retouch = tool, cloneFrom = null) } }
+                ToolButton(tool.label.icon, stringResource(tool.label.name), choose, modifier, tool == tools.retouch)
+            }
         }
-    }
+    )
 }
 
 @Composable
@@ -134,20 +136,21 @@ fun CutoutPanel(state: EditorState, model: EditorViewModel, onPickBackground: ()
 
         else -> Hint(R.string.hint_cutout)
     }
-    ToolRow {
-        item { BackgroundButton(R.drawable.ic_image, R.string.original, Background.ORIGINAL, cutout.background, model) }
-        item { BackgroundButton(R.drawable.ic_person_cancel, R.string.no_background, Background.NONE, cutout.background, model) }
-        item { BackgroundButton(R.drawable.ic_blur_on, R.string.blur, Background.BLUR, cutout.background, model) }
-        item { BackgroundButton(R.drawable.ic_format_color_fill, R.string.color, Background.COLOR, cutout.background, model) }
-        item {
-            ToolButton(
-                R.drawable.ic_photo_library,
-                stringResource(R.string.photo),
-                onPickBackground,
-                selected = cutout.background == Background.PHOTO
-            )
+    val backgrounds = listOf(
+        Background.ORIGINAL to Label(R.string.original, R.drawable.ic_image),
+        Background.NONE to Label(R.string.remove, R.drawable.ic_person_cancel),
+        Background.BLUR to Label(R.string.blur, R.drawable.ic_blur_on),
+        Background.COLOR to Label(R.string.color, R.drawable.ic_format_color_fill),
+        Background.PHOTO to Label(R.string.photo, R.drawable.ic_photo_library)
+    )
+    EvenRow(
+        backgrounds.map { (background, label) ->
+            @Composable { modifier: Modifier ->
+                val choose = { if (background == Background.PHOTO) onPickBackground() else model.background(background) }
+                ToolButton(label.icon, stringResource(label.name), choose, modifier, background == cutout.background)
+            }
         }
-    }
+    )
     if (cutout.background != Background.ORIGINAL) {
         ToolRow {
             item { MaskChip(R.string.brush_keep, MaskBrush.KEEP, brush, model) }
@@ -155,10 +158,6 @@ fun CutoutPanel(state: EditorState, model: EditorViewModel, onPickBackground: ()
         }
     }
 }
-
-@Composable
-private fun BackgroundButton(icon: Int, name: Int, background: Background, now: Background, model: EditorViewModel) =
-    ToolButton(icon, stringResource(name), { model.background(background) }, selected = background == now)
 
 @Composable
 private fun MaskChip(name: Int, brush: MaskBrush, now: MaskBrush?, model: EditorViewModel) =

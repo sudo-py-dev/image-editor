@@ -24,6 +24,7 @@ import io.github.sudopydev.imageeditor.ui.theme.Size
 import io.github.sudopydev.imageeditor.ui.theme.Space
 
 val ControlShape = RoundedCornerShape(Corner.control)
+val SmallShape = RoundedCornerShape(Corner.small)
 
 @Composable
 fun AppButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifier, @DrawableRes icon: Int? = null, enabled: Boolean = true) =
@@ -42,7 +43,7 @@ private fun ButtonContent(text: String, icon: Int?) {
 /** One line that gets smaller when there is no room, so very large text never breaks a word. */
 @Composable
 fun OneLine(text: String, modifier: Modifier = Modifier, style: TextStyle = LocalTextStyle.current) =
-    Text(text, modifier, style = style, softWrap = false, maxLines = 1, autoSize = TextAutoSize.StepBased(10.sp, style.fontSize))
+    Text(text, modifier, style = style, softWrap = false, maxLines = 1, autoSize = TextAutoSize.StepBased(7.sp, style.fontSize))
 
 @Composable
 fun LinkButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifier) =

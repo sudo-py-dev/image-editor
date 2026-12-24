@@ -14,6 +14,7 @@ import io.github.sudopydev.imageeditor.edit.Spot
 import io.github.sudopydev.imageeditor.edit.StickerLayer
 import io.github.sudopydev.imageeditor.edit.TextLayer
 import io.github.sudopydev.imageeditor.edit.TextLook
+import io.github.sudopydev.imageeditor.editor.LayerPart
 import io.github.sudopydev.imageeditor.editor.Tab
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -23,12 +24,16 @@ import org.robolectric.ParameterizedRobolectricTestRunner
 class AddPicturesTest(look: Look) : EditorPictures(look) {
     @Test
     fun add() = with(open("coffee.jpg")) {
-        tools { it.copy(tab = Tab.ADD) }
+        open(Tab.ADD)
         picture("add")
         addLayer { StickerLayer(it, "❤️", Place(0.22f, 0.24f, 0.12f, -12f)) }
         addLayer { ShapeLayer(it, ShapeKind.ARROW, 0xFFE53935.toInt(), place = Place(0.75f, 0.7f, 0.2f, 200f)) }
         addLayer { TextLayer(it, "Good morning", look = TextLook.SHADOW, place = Place(0.5f, 0.85f, 0.1f)) }
         picture("add-text")
+        tools { it.copy(layerPart = LayerPart.SIZE) }
+        picture("add-text-size")
+        tools { it.copy(layerPart = LayerPart.STYLE) }
+        picture("add-text-style")
         tools { it.copy(selected = 1) }
         picture("add-sticker")
         tools { it.copy(selected = null, drawing = true) }
@@ -38,7 +43,7 @@ class AddPicturesTest(look: Look) : EditorPictures(look) {
 
     @Test
     fun frame() = with(open("rocket.jpg")) {
-        tools { it.copy(tab = Tab.FRAME) }
+        open(Tab.FRAME)
         step { it.copy(frame = Frame(FrameStyle.POLAROID)) }
         picture("frame")
     }
@@ -51,7 +56,7 @@ class AddPicturesTest(look: Look) : EditorPictures(look) {
 
     @Test
     fun stickers() = with(open("cat.jpg")) {
-        tools { it.copy(tab = Tab.ADD) }
+        open(Tab.ADD)
         compose.waitForIdle()
         compose.onNodeWithText(text(R.string.stickers)).performClick()
         picture("stickers")

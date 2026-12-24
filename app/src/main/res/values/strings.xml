@@ -14,6 +14,8 @@
     <string name="delete">Delete</string>
     <string name="chosen">Chosen</string>
     <string name="next">Next</string>
+    <string name="more">More</string>
+    <string name="changes_removed">Changes removed</string>
     <string name="photo">Photo</string>
     <string name="open_photo">Open a photo</string>
     <string name="camera">Camera</string>
@@ -117,11 +119,9 @@
     <string name="hint_keep">Paint what stays.</string>
     <string name="hint_erase">Paint what goes away.</string>
     <string name="no_person">No person found. Paint what stays.</string>
-    <string name="no_background">No background</string>
     <string name="brush_keep">Keep brush</string>
     <string name="brush_erase">Erase brush</string>
     <string name="size">Size</string>
-    <string name="hint_add">Choose what to add. Touch it later to change it.</string>
     <string name="text">Text</string>
     <string name="your_text">Your text</string>
     <string name="edit_text">Edit text</string>
@@ -159,6 +159,8 @@
     <string name="look_outline">Outline</string>
     <string name="look_shadow">Shadow</string>
     <string name="look_box">Box</string>
+    <string name="style">Style</string>
+    <string name="font">Font</string>
     <string name="frame_line">Line</string>
     <string name="frame_rounded">Rounded</string>
     <string name="frame_polaroid">Polaroid</string>
@@ -188,6 +190,9 @@
     <string name="collage_help">Drag a photo to move it. Touch two photos to swap them.</string>
     <string name="collage_swap">Touch another photo to swap, or remove this one.</string>
     <string name="layout_number">Layout %1$d</string>
+    <string name="layout">Layout</string>
+    <string name="shape">Shape</string>
+    <string name="border">Border</string>
     <string name="gap">Gap</string>
     <string name="corners">Corners</string>
     <string name="appearance">Appearance</string>

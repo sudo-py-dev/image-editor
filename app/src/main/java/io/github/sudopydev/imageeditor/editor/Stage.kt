@@ -1,6 +1,7 @@
 package io.github.sudopydev.imageeditor.editor
 
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
@@ -27,13 +28,14 @@ import io.github.sudopydev.imageeditor.edit.Spot
 import io.github.sudopydev.imageeditor.edit.dragged
 import io.github.sudopydev.imageeditor.image.LayerPainter
 import io.github.sudopydev.imageeditor.ui.theme.Fade
-import io.github.sudopydev.imageeditor.ui.theme.Size as Sizes
 import io.github.sudopydev.imageeditor.ui.theme.Space
 
 /** What the stage tells the editor. */
 class StageEvents(
     val onPaint: (List<Spot>) -> Unit,
     val onSelect: (Long?) -> Unit,
+    val onDelete: (PlacedLayer) -> Unit,
+    val onEditText: () -> Unit,
     val onLayer: (PlacedLayer) -> Unit,
     val onCrop: ((CropBox) -> CropBox) -> Unit,
     val onDone: () -> Unit
@@ -57,27 +59,30 @@ fun Stage(state: EditorState, painter: LayerPainter, events: StageEvents, modifi
     val name = stringResource(R.string.photo)
     val accent = MaterialTheme.colorScheme.primary
     val shade = MaterialTheme.colorScheme.scrim.copy(alpha = Fade.SHADE)
-    Canvas(
-        modifier.fillMaxSize().padding(horizontal = if (cropping) Space.l else Space.xs, vertical = Space.s)
-            .onSizeChanged { view.room = Size(it.width.toFloat(), it.height.toFloat()) }
-            .semantics { contentDescription = name }
-            .pointerInput(Unit) { stageTouch { hands } }
-    ) {
-        if (picture == null) return@Canvas
-        val box = view.box
-        photo(picture, box)
-        if (state.compared != null) return@Canvas
-        if (cropping) return@Canvas cropOverlay(state.edit.geometry.crop, box, shade)
-        layersAndFrame(state.edit, painter, box)
-        (state.edit.layer(state.tools.selected) as? PlacedLayer)?.let { selection(it, painter, box, accent) }
-        state.tools.cloneFrom?.takeIf { state.tools.tab == Tab.RETOUCH }?.let {
-            val photo = state.photo ?: return@let
-            cross(onPicture(it, state.edit, photo), box)
+    val selected = state.edit.layer(state.tools.selected) as? PlacedLayer
+    Box(modifier.fillMaxSize().padding(horizontal = if (cropping) Space.l else Space.xs, vertical = Space.s)) {
+        Canvas(
+            Modifier.fillMaxSize().onSizeChanged { view.room = Size(it.width.toFloat(), it.height.toFloat()) }
+                .semantics { contentDescription = name }
+                .pointerInput(Unit) { stageTouch { hands } }
+        ) {
+            if (picture == null) return@Canvas
+            val box = view.box
+            photo(picture, box)
+            if (state.compared != null) return@Canvas
+            if (cropping) return@Canvas cropOverlay(state.edit.geometry.crop, box, shade)
+            layersAndFrame(state.edit, painter, box)
+            selected?.let { selection(it, painter, box, accent) }
+            state.tools.cloneFrom?.takeIf { state.tools.tab == Tab.RETOUCH }?.let {
+                val photo = state.photo ?: return@let
+                cross(onPicture(it, state.edit, photo), box)
+            }
+            val pen = state.tools.drawing && !state.tools.erasing && state.tools.tab == Tab.ADD
+            val width = if (pen) state.tools.penLine else state.tools.brushRadius * 2
+            val color = if (pen) Color(state.tools.penColor) else accent.copy(alpha = Fade.BRUSH)
+            paintedLine(line, width * box.minDimension, color, box)
         }
-        val pen = state.tools.drawing && !state.tools.erasing && state.tools.tab == Tab.ADD
-        val width = if (pen) state.tools.penLine else state.tools.brushRadius * 2
-        val color = if (pen) Color(state.tools.penColor) else accent.copy(alpha = Fade.BRUSH)
-        paintedLine(line, width * box.minDimension, color, box)
+        if (selected != null && picture != null && state.compared == null) LayerHandles(selected, view, painter, events)
     }
 }
 

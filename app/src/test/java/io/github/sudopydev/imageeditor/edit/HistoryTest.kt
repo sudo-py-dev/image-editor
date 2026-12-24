@@ -28,5 +28,20 @@ class HistoryTest {
     fun `a new step after undo forgets the old future`() = assertFalse(History().done(bright).undo().done(warm).canRedo)
 
     @Test
+    fun `leaving a tool goes back to where it was opened, and redo brings its steps`() {
+        val history = History().done(bright).done(warm).done(warm.with(Tone.TINT, 5)).live(Edit())
+        val back = history.backTo(bright)
+        assertEquals(bright, back.now)
+        assertEquals(warm, back.redo().now)
+        assertEquals(Edit(), back.undo().now)
+    }
+
+    @Test
+    fun `leaving a tool works after more steps than are kept`() {
+        val history = (1..150).fold(History().done(bright)) { now, value -> now.done(bright.with(Tone.TINT, value % 100 + 1)) }
+        assertEquals(bright, history.backTo(bright).now)
+    }
+
+    @Test
     fun `nothing changed is not a step`() = assertFalse(History().done(Edit()).canUndo)
 }

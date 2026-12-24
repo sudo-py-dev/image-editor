@@ -4,22 +4,18 @@ import androidx.annotation.DrawableRes
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.lazy.LazyListScope
-import androidx.compose.foundation.lazy.LazyRow
-import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Slider
@@ -36,11 +32,12 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
-import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.DpSize
 import io.github.sudopydev.imageeditor.ui.theme.Fade
 import io.github.sudopydev.imageeditor.ui.theme.Size
 import io.github.sudopydev.imageeditor.ui.theme.Space
@@ -82,60 +79,49 @@ fun ToolButton(
                 Box(Modifier.align(Alignment.BottomCenter).padding(bottom = Space.xs).size(Size.dot).background(dot, CircleShape))
             }
         }
-        Text(
-            label,
-            color = if (on) colors.primary else colors.onSurfaceVariant,
-            style = MaterialTheme.typography.labelMedium,
-            textAlign = TextAlign.Center,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis
-        )
+        OneLine(label, style = MaterialTheme.typography.labelMedium.copy(color = if (on) colors.primary else colors.onSurfaceVariant))
     }
 }
 
-/** [chosen] is the place of the chosen tool, so it is seen when the row opens. */
+/** The name and the number are over the slider. [onDone] comes when the finger leaves, so one move is one step for Undo. */
 @Composable
-fun ToolRow(chosen: Int = 0, content: LazyListScope.() -> Unit) = LazyRow(
-    Modifier.fillMaxWidth(),
-    rememberLazyListState(maxOf(0, chosen - 1)),
-    contentPadding = PaddingValues(horizontal = Space.m),
-    horizontalArrangement = Arrangement.spacedBy(Space.xs),
-    verticalAlignment = Alignment.CenterVertically,
-    content = content
-)
+fun ValueSlider(label: String, value: Int, range: IntRange, onChange: (Int) -> Unit, onDone: () -> Unit) =
+    Column(Modifier.padding(horizontal = Space.xl)) {
+        // TalkBack reads both from the slider itself.
+        Row(Modifier.clearAndSetSemantics {}, horizontalArrangement = Arrangement.spacedBy(Space.s)) {
+            Text(label, Modifier.weight(1f), style = MaterialTheme.typography.labelLarge)
+            Text(NumberFormat.getIntegerInstance().format(value), style = MaterialTheme.typography.labelLarge)
+        }
+        PlainSlider(label, value, range, onChange, onDone)
+    }
 
-/** [onDone] comes when the finger leaves, so one move is one step for Undo. */
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun ValueSlider(label: String, value: Int, range: IntRange, onChange: (Int) -> Unit, onDone: () -> Unit, modifier: Modifier = Modifier) {
+private fun PlainSlider(label: String, value: Int, range: IntRange, onChange: (Int) -> Unit, onDone: () -> Unit) {
     val number = NumberFormat.getIntegerInstance().format(value)
     val state = remember(range) { SliderState(value.toFloat(), trackRange = range.first.toFloat()..range.last.toFloat()) }
     SideEffect { if (state.value.roundToInt() != value) state.value = value.toFloat() }
-    Row(
-        modifier.fillMaxWidth().heightIn(min = Size.touchMin).padding(horizontal = Space.xl),
-        horizontalArrangement = Arrangement.spacedBy(Space.m),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        Slider(
-            state,
-            { onChange(it.roundToInt()) },
-            Modifier.weight(1f).semantics {
-                contentDescription = label
-                stateDescription = number
-            },
-            onValueChangeFinished = onDone,
-            track = { if (range.first < 0) SliderDefaults.CenteredTrack(it) else SliderDefaults.Track(it) }
-        )
-        Text(number, Modifier.widthIn(min = Space.xxl), textAlign = TextAlign.End, style = MaterialTheme.typography.labelLarge)
-    }
+    val touches = remember { MutableInteractionSource() }
+    val line = Modifier.height(Space.m)
+    Slider(
+        state,
+        { onChange(it.roundToInt()) },
+        Modifier.semantics {
+            contentDescription = label
+            stateDescription = number
+        },
+        onValueChangeFinished = onDone,
+        interactionSource = touches,
+        thumb = { SliderDefaults.Thumb(touches, thumbSize = DpSize(Size.thumb, Size.thumb)) },
+        track = {
+            if (range.first < 0) {
+                SliderDefaults.CenteredTrack(it, line, drawStopIndicator = null, thumbTrackGapSize = Dp.Hairline)
+            } else {
+                SliderDefaults.Track(it, line, drawStopIndicator = null, thumbTrackGapSize = Dp.Hairline)
+            }
+        }
+    )
 }
-
-/** A slider with its name next to it, for when several are on the screen. */
-@Composable
-fun NamedSlider(label: String, value: Int, range: IntRange, onChange: (Int) -> Unit, onDone: () -> Unit) =
-    Row(verticalAlignment = Alignment.CenterVertically) {
-        OneLine(label, Modifier.padding(start = Space.l).width(Size.toolWidth), style = MaterialTheme.typography.labelMedium)
-        ValueSlider(label, value, range, onChange, onDone, Modifier.weight(1f))
-    }
 
 @Composable
 fun Swatch(color: Color, name: String, selected: Boolean, onClick: () -> Unit) {

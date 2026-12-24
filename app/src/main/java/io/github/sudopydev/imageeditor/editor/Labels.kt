@@ -18,15 +18,23 @@ import io.github.sudopydev.imageeditor.edit.Tone
 /** The name and the icon of each choice, in one place. */
 data class Label(@param:StringRes val name: Int, @param:DrawableRes val icon: Int)
 
-val Tab.label: Int
+val Tab.label: Label
     get() = when (this) {
-        Tab.CROP -> R.string.crop
-        Tab.ADJUST -> R.string.adjust
-        Tab.FILTERS -> R.string.filters
-        Tab.RETOUCH -> R.string.retouch
-        Tab.CUTOUT -> R.string.cutout
-        Tab.ADD -> R.string.add
-        Tab.FRAME -> R.string.frame
+        Tab.CROP -> Label(R.string.crop, R.drawable.ic_crop)
+        Tab.ADJUST -> Label(R.string.adjust, R.drawable.ic_tune)
+        Tab.FILTERS -> Label(R.string.filters, R.drawable.ic_filters)
+        Tab.RETOUCH -> Label(R.string.retouch, R.drawable.ic_healing)
+        Tab.CUTOUT -> Label(R.string.cutout, R.drawable.ic_person_cancel)
+        Tab.ADD -> Label(R.string.add, R.drawable.ic_title)
+        Tab.FRAME -> Label(R.string.frame, R.drawable.ic_frame)
+    }
+
+val LayerPart.label: Int
+    get() = when (this) {
+        LayerPart.COLOR -> R.string.color
+        LayerPart.STYLE -> R.string.style
+        LayerPart.FONT -> R.string.font
+        LayerPart.SIZE -> R.string.size
     }
 
 val Tone.label: Label

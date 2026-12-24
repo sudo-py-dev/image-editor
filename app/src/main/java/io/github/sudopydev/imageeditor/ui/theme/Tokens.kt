@@ -25,7 +25,11 @@ object Size {
     val contentMax = 640.dp
     val sidePanel = 360.dp
     val tool = 52.dp
+    val toolMin = 60.dp
     val toolWidth = 76.dp
+    val thumb = 24.dp
+    val hero = 148.dp
+    val heroIcon = 40.dp
     val swatch = 32.dp
     val thumbWidth = 72.dp
     val thumbHeight = 84.dp

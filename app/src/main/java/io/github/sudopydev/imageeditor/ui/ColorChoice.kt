@@ -75,9 +75,9 @@ private fun ColorDialog(color: Int, onDismiss: () -> Unit, onColor: (Int) -> Uni
         text = {
             Column {
                 Box(Modifier.fillMaxWidth().height(Size.rowMin).background(now, ControlShape))
-                NamedSlider(stringResource(R.string.hue), hue, 0..360, { hue = it }, {})
-                NamedSlider(stringResource(R.string.saturation), strength, 0..100, { strength = it }, {})
-                NamedSlider(stringResource(R.string.light), light, 0..100, { light = it }, {})
+                ValueSlider(stringResource(R.string.hue), hue, 0..360, { hue = it }, {})
+                ValueSlider(stringResource(R.string.saturation), strength, 0..100, { strength = it }, {})
+                ValueSlider(stringResource(R.string.light), light, 0..100, { light = it }, {})
             }
         },
         confirmButton = { LinkButton(stringResource(R.string.use_color), { onColor(now.toArgb()) }) },

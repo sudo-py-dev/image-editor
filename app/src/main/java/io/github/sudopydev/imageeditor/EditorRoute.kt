@@ -11,7 +11,9 @@ import androidx.activity.result.contract.ActivityResultContracts.CreateDocument
 import androidx.activity.result.contract.ActivityResultContracts.PickVisualMedia
 import androidx.activity.result.contract.ActivityResultContracts.PickVisualMedia.ImageOnly
 import androidx.activity.result.contract.ActivityResultContracts.TakePicture
+import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.SnackbarResult
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -40,6 +42,7 @@ import io.github.sudopydev.imageeditor.files.copyTo
 import io.github.sudopydev.imageeditor.settings.Settings
 import java.io.File
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 @Composable
@@ -74,8 +77,17 @@ fun EditorRoute(app: ImageEditorApp, id: String, settings: Settings, onClose: ()
                     if (event.text == R.string.saved_to_gallery || event.text == R.string.saved) {
                         haptic.performHapticFeedback(HapticFeedbackType.Confirm)
                     }
+                    launch {
+                        snackbar.currentSnackbarData?.dismiss()
+                        snackbar.showSnackbar(resources.getString(event.text))
+                    }
+                }
+
+                is EditorEvent.Cancelled -> launch {
                     snackbar.currentSnackbarData?.dismiss()
-                    snackbar.showSnackbar(resources.getString(event.text))
+                    val (text, undo) = resources.run { getString(R.string.changes_removed) to getString(R.string.undo) }
+                    val answer = snackbar.showSnackbar(text, undo, duration = SnackbarDuration.Long)
+                    if (answer == SnackbarResult.ActionPerformed) model.step { event.removed }
                 }
 
                 is EditorEvent.Share -> context.share(event.file, event.type)
@@ -87,6 +99,8 @@ fun EditorRoute(app: ImageEditorApp, id: String, settings: Settings, onClose: ()
             }
         }
     }
+    // The offer to undo is only for what was left last.
+    LaunchedEffect(state.tools.tab) { if (state.tools.tab != null) snackbar.currentSnackbarData?.dismiss() }
     // Also when the app is closed from the list of recent apps.
     LifecycleStartEffect(model) { onStopOrDispose { model.saveNow() } }
     EditorScreen(

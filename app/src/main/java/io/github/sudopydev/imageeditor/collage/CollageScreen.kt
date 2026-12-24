@@ -19,6 +19,7 @@ import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
@@ -32,7 +33,10 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -46,6 +50,7 @@ import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntSize
@@ -56,9 +61,10 @@ import io.github.sudopydev.imageeditor.ui.AppIconButton
 import io.github.sudopydev.imageeditor.ui.ColorRow
 import io.github.sudopydev.imageeditor.ui.ControlShape
 import io.github.sudopydev.imageeditor.ui.Message
-import io.github.sudopydev.imageeditor.ui.NamedSlider
 import io.github.sudopydev.imageeditor.ui.OneLine
+import io.github.sudopydev.imageeditor.ui.Segments
 import io.github.sudopydev.imageeditor.ui.ToolRow
+import io.github.sudopydev.imageeditor.ui.ValueSlider
 import io.github.sudopydev.imageeditor.ui.theme.Corner
 import io.github.sudopydev.imageeditor.ui.theme.Size as Sizes
 import io.github.sudopydev.imageeditor.ui.theme.Space
@@ -120,16 +126,10 @@ private fun CollageBar(state: CollageState, events: CollageEvents) = Row(
     verticalAlignment = Alignment.CenterVertically
 ) {
     AppIconButton(R.drawable.ic_arrow_back, stringResource(R.string.back), events.onBack)
-    if (state.selected ==
-        null
-    ) {
-        OneLine(
-            stringResource(R.string.collage),
-            Modifier.weight(1f).padding(start = Space.s),
-            style = MaterialTheme.typography.titleLarge
-        )
-    }
-    if (state.selected != null) {
+    if (state.selected == null) {
+        val title = Modifier.weight(1f).padding(start = Space.s).semantics { heading() }
+        OneLine(stringResource(R.string.collage), title, MaterialTheme.typography.titleLarge)
+    } else {
         Spacer(Modifier.weight(1f))
         AppIconButton(R.drawable.ic_delete, stringResource(R.string.remove_photo), events.onRemove)
     }
@@ -180,34 +180,53 @@ private fun CollagePanel(state: CollageState, events: CollageEvents, modifier: M
     RoundedCornerShape(topStart = Corner.sheet, topEnd = Corner.sheet),
     MaterialTheme.colorScheme.surfaceContainer
 ) {
+    var part by rememberSaveable { mutableStateOf(CollagePart.LAYOUT) } // why: Compose state
     Column(
         Modifier.verticalScroll(rememberScrollState()).padding(vertical = Space.l).widthIn(max = Sizes.contentMax),
-        verticalArrangement = Arrangement.spacedBy(Space.s)
+        verticalArrangement = Arrangement.spacedBy(Space.m, Alignment.Bottom)
     ) {
-        val collage = state.collage
         Text(
             stringResource(if (state.selected == null) R.string.collage_help else R.string.collage_swap),
             Modifier.padding(horizontal = Space.xl),
             style = MaterialTheme.typography.bodyMedium
         )
-        ToolRow {
-            itemsIndexed(layoutsFor(collage.photos.size)) { index, cells ->
-                val label = stringResource(R.string.layout_number, index + 1)
-                LayoutButton(cells, label, index == collage.layout) { events.onChange { it.copy(layout = index) } }
-            }
+        CollageChoices(part, state.collage, events)
+        Segments(CollagePart.entries, part, { stringResource(it.label) }) { part = it }
+    }
+}
+
+/** One group is open at a time. */
+private enum class CollagePart(val label: Int) {
+    LAYOUT(R.string.layout),
+    SHAPE(R.string.shape),
+    BORDER(R.string.border),
+    COLOR(R.string.color)
+}
+
+@Composable
+private fun CollageChoices(part: CollagePart, collage: Collage, events: CollageEvents) = when (part) {
+    CollagePart.LAYOUT -> ToolRow(collage.layout) {
+        itemsIndexed(layoutsFor(collage.photos.size)) { index, cells ->
+            val label = stringResource(R.string.layout_number, index + 1)
+            LayoutButton(cells, label, index == collage.layout) { events.onChange { it.copy(layout = index) } }
         }
-        ToolRow {
-            itemsIndexed(CollageShape.entries) { _, shape ->
-                val name = stringResource(R.string.shape_numbers, shape.across.toString(), shape.down.toString())
-                AppChip(name, shape == collage.shape, { events.onChange { it.copy(shape = shape) } })
-            }
+    }
+
+    CollagePart.SHAPE -> ToolRow(collage.shape.ordinal) {
+        items(CollageShape.entries) { shape ->
+            val name = stringResource(R.string.shape_numbers, shape.across.toString(), shape.down.toString())
+            AppChip(name, shape == collage.shape, { events.onChange { it.copy(shape = shape) } })
         }
-        NamedSlider(stringResource(R.string.gap), collage.gap, 0..100, { gap -> events.onChange { it.copy(gap = gap) } }, {})
-        NamedSlider(stringResource(R.string.corners), collage.corner, 0..100, { corner ->
+    }
+
+    CollagePart.BORDER -> Column {
+        ValueSlider(stringResource(R.string.gap), collage.gap, 0..100, { gap -> events.onChange { it.copy(gap = gap) } }, {})
+        ValueSlider(stringResource(R.string.corners), collage.corner, 0..100, { corner ->
             events.onChange { it.copy(corner = corner) }
         }, {})
-        ColorRow(collage.color) { color -> events.onChange { it.copy(color = color) } }
     }
+
+    CollagePart.COLOR -> ColorRow(collage.color) { color -> events.onChange { it.copy(color = color) } }
 }
 
 @Composable

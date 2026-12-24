@@ -151,9 +151,36 @@ class EditorViewModel(private val id: String, private val needs: EditorNeeds) : 
         if (finished) step(edit) else live(edit)
     }
 
-    fun tools(change: (Tools) -> Tools) {
-        _state.update { it.copy(tools = change(it.tools)) }
-        if (_state.value.tools.tab == Tab.FILTERS) act("filters") { showFilters() }
+    fun tools(change: (Tools) -> Tools) = _state.update { it.copy(tools = change(it.tools)) }
+
+    fun open(tab: Tab, selected: Long? = null) {
+        _state.update { it.copy(start = it.edit, tools = it.tools.copy(tab = tab, selected = selected)) }
+        if (tab == Tab.FILTERS) act("filters") { showFilters() }
+    }
+
+    /** Back to all tools. Without [keep] the photo is as it was before this tool, and a message offers to undo that. */
+    fun close(keep: Boolean) {
+        val start = _state.value.start ?: return
+        done()
+        val made = history.value.now
+        if (!keep && made != start) {
+            change { it.backTo(start) }
+            save()
+            _events.trySend(EditorEvent.Cancelled(made))
+        }
+        _state.update {
+            val tools = it.tools.copy(tab = null, selected = null, drawing = false, erasing = false, maskBrush = null, cloneFrom = null)
+            it.copy(start = null, tools = tools)
+        }
+    }
+
+    /** A touch on something in the photo opens its choices, also from the first page. */
+    fun select(id: Long?) {
+        when (_state.value.tools.tab) {
+            null -> if (id != null) open(Tab.ADD, id)
+            Tab.ADD -> tools { it.copy(selected = id) }
+            else -> Unit
+        }
     }
 
     private suspend fun showFilters() {
@@ -206,7 +233,7 @@ class EditorViewModel(private val id: String, private val needs: EditorNeeds) : 
     fun addLayer(layer: (Long) -> Layer) {
         val id = history.value.now.nextLayerId()
         step { it.copy(layers = it.layers + layer(id)) }
-        tools { it.copy(selected = id, drawing = false) }
+        tools { it.copy(selected = id.takeIf { _ -> it.tab == Tab.ADD }, drawing = false) }
     }
 
     /** It goes on when the person leaves the editor, so the copy is never lost. */

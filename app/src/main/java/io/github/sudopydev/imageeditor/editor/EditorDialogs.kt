@@ -5,12 +5,14 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.LazyGridScope
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.rememberScrollState
@@ -32,6 +34,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
@@ -87,6 +90,21 @@ fun StickerSheet(onDismiss: () -> Unit, onSticker: (String) -> Unit) = Sheet(onD
         }
     }
 }
+
+/** The tools that are needed less often. Choosing one closes the sheet. */
+@Composable
+fun ToolSheet(title: Int, onDismiss: () -> Unit, tools: LazyGridScope.() -> Unit) = Sheet(onDismiss) {
+    SheetTitle(title)
+    val width = Size.toolWidth * LocalDensity.current.fontScale.coerceIn(1f, MOST_GROWTH)
+    LazyVerticalGrid(
+        GridCells.Adaptive(width),
+        contentPadding = PaddingValues(start = Space.m, end = Space.m, bottom = Space.xl),
+        verticalArrangement = Arrangement.spacedBy(Space.m),
+        content = tools
+    )
+}
+
+private const val MOST_GROWTH = 1.5f
 
 private val SIZES = listOf(null, 4096, 2048, 1080)
 

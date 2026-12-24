@@ -19,6 +19,12 @@ data class History(
 
     fun redo(): History = if (canRedo) History(future.first(), past + saved, future.drop(1)) else this
 
+    /** Back to [start], where a tool was opened. Its steps can come back with redo. */
+    fun backTo(start: Edit): History {
+        val steps = generateSequence(copy(moving = null)) { if (it.canUndo) it.undo() else null }
+        return steps.firstOrNull { it.now == start } ?: done(start)
+    }
+
     private companion object {
         const val MOST = 100
     }
