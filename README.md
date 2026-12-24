@@ -4,13 +4,14 @@
 <p align="center">Free, no ads, no internet. Android 8 and newer. English and Hebrew.</p>
 
 <p align="center">
-  <a href="https://github.com/sudo-py-dev/image-editor/releases"><b>Download</b></a> ·
+  <a href="https://github.com/sudo-py-dev/image-editor/releases/latest/download/ImageEditor.apk"><b>Download</b></a> ·
   <a href="#what-it-can-do">Tools</a> ·
   <a href="#how-to-use-it">How to use it</a> ·
   <a href="#privacy">Privacy</a> ·
   <a href="#for-developers">Developers</a>
 </p>
 <p align="center">
+  <a href="https://github.com/sudo-py-dev/image-editor/releases/latest"><img src="https://img.shields.io/github/v/release/sudo-py-dev/image-editor" alt="Latest release"></a>
   <a href="https://github.com/sudo-py-dev/image-editor/actions/workflows/ci.yml"><img src="https://github.com/sudo-py-dev/image-editor/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-blue" alt="MIT license"></a>
 </p>
@@ -26,9 +27,7 @@
   <img src="docs/screenshots/filters-hebrew.jpg" width="240" alt="Filters in Hebrew">
 </p>
 
-The pictures are drawn by the app's own tests, not taken on a phone.
-
-> **There is no release yet.** The first one comes after a test on a real phone.
+The pictures are drawn by the app's own tests, not taken on a phone. Version 0.0.1 was tested on a phone with Android 17.
 
 ## What it can do
 
@@ -55,8 +54,14 @@ Every step can be undone, and the original photo never changes.
 
 ## Install
 
-1. Download the APK from [Releases](https://github.com/sudo-py-dev/image-editor/releases), when there is one.
+1. Download [ImageEditor.apk](https://github.com/sudo-py-dev/image-editor/releases/latest/download/ImageEditor.apk). Older versions are in [Releases](https://github.com/sudo-py-dev/image-editor/releases).
 2. Open it. Android asks once if your browser may install apps.
+
+To check that an APK is the real one, run `apksigner verify --print-certs ImageEditor.apk`. The certificate's SHA-256 must be:
+
+```
+270e50172cc78d223c5e6f88a58148e532d9c31b4d4a173f332c8e78d430e420
+```
 
 ## How to use it
 
