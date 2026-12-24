@@ -16,13 +16,13 @@
 </p>
 
 <p align="center">
-  <img src="docs/screenshots/home.jpg" width="240" alt="First screen with the last edits and the button Open a photo">
-  <img src="docs/screenshots/adjust.jpg" width="240" alt="Brightness slider under a photo of an astronaut">
-  <img src="docs/screenshots/cutout.jpg" width="240" alt="The same photo without its background">
+  <img src="docs/screenshots/home.jpg" width="240" alt="First screen with a big button, Open a photo, and the last edits">
+  <img src="docs/screenshots/tools.jpg" width="240" alt="A photo of an astronaut, and all eight tools under it">
+  <img src="docs/screenshots/adjust.jpg" width="240" alt="The Adjust tool, with one slider for brightness">
 </p>
 <p align="center">
   <img src="docs/screenshots/text-dark.jpg" width="240" alt="Text on a photo of a coffee cup, in dark mode">
-  <img src="docs/screenshots/collage.jpg" width="240" alt="A collage of four photos">
+  <img src="docs/screenshots/cutout.jpg" width="240" alt="The same photo without its background">
   <img src="docs/screenshots/filters-hebrew.jpg" width="240" alt="Filters in Hebrew">
 </p>
 
@@ -60,9 +60,10 @@ Every step can be undone, and the original photo never changes.
 ## How to use it
 
 1. Press **Open a photo**, or share a photo to Image Editor from another app.
-2. Choose a tool at the bottom, and move the slider.
-3. Press the button with two halves to see the original.
-4. Press **Save**, and choose to save a copy or to share it. Copies are in Pictures, Image Editor.
+2. Press one of the eight tools. **Auto** works at once, and the others open.
+3. Change what you want. **Done** keeps it, and **X** takes it away.
+4. Hold the button with two halves to see the original.
+5. Press **Save**, and choose to save a copy or to share it. Copies are in Pictures, Image Editor.
 
 Close the app whenever you want. The last 10 edits wait on the first screen.
 

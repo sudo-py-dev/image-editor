@@ -9,7 +9,11 @@ All sizes are in [Tokens.kt](app/src/main/java/io/github/sudopydev/imageeditor/u
 ## Parts
 
 - One main button on a screen, `AppButton`. Everything else is quieter.
-- Tools are round buttons in a `ToolRow`, with a name under each. Choices are chips. Amounts are sliders with the number next to them.
+- One step at a time. The first page of the editor shows all tools. A tool opens alone, with its name, X and Done.
+- Tools are round buttons with a name under each, up to five in an `EvenRow`, so none is hidden. Less common ones are in More, in a `ToolSheet`.
+- When something has many choices, `Segments` shows one group of them at a time.
+- Choices are chips or swatches. Amounts are sliders, with the name and the number over them.
+- X takes back what the tool did, and a message offers Undo. Back keeps it.
 - A question or a form is a bottom sheet. Deleting has Undo, not a question.
 - A button is at least 48dp. Its name stays on one line and gets smaller when there is no room.
 - Wide screens put the tools at the side.
